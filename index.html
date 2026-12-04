@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -63,7 +62,10 @@ ruby rt{font-size:.5em;font-weight:400;color:var(--sub);letter-spacing:.02em}.an
 .aname.multi{line-height:1.8}.aname.multi .nlk{font-size:22px}
 .note{color:var(--sub);font-size:12px;margin-top:14px}
 .qa{background:var(--card);border-radius:12px;padding:12px 14px;margin:10px 0}.qd{font-size:12px;color:var(--sub);margin-bottom:4px}.qq{font-weight:700;margin-bottom:6px}.qaa{font-size:15px;line-height:1.7}.qtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.qq1{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qa.qi{display:block;width:100%;text-align:left;border:0;color:var(--fg);font:inherit;cursor:pointer}.qa.qi .qd{display:flex;justify-content:space-between;gap:8px}.kind{font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--sub);white-space:nowrap}.kind.v{border-color:var(--ac);color:var(--ac)}.qtxt{white-space:pre-wrap;word-break:break-word}.qsrc{margin:6px 0 0;padding-left:1.2em;font-size:13px}.qsrc a{color:var(--ac);word-break:break-all}.mpcode{font-size:56px;font-weight:700;letter-spacing:.3em;text-align:center;color:var(--ac);margin:4px 0 8px;padding-left:.3em}.mpt td:nth-child(3),.mpt td:nth-child(4){text-align:right;white-space:nowrap;font-size:15px}.aksel{width:100%;margin-top:6px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:15px}.aklog{background:var(--card);border-radius:10px;padding:10px 12px;margin:6px 0;font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.akans{margin-left:auto;font-weight:700;font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line)}.ak-y{background:#1f8f4e;color:#fff;border-color:#1f8f4e}.ak-py{background:#9bd3ae;color:#0b3a1d;border-color:#9bd3ae}.ak-pn{background:#f1c27a;color:#4a2f00;border-color:#f1c27a}.ak-n{background:#c0392b;color:#fff;border-color:#c0392b}.ak-u{color:var(--sub)}.qtag{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--sub)}
-.slot.qmk{outline:2px dashed var(--ac);outline-offset:-2px}.slot.qmk .sv{font-size:22px;font-weight:700;color:var(--ac)}.slot.hit{outline:2px solid var(--ac);outline-offset:-2px}.slot.hit .sv{font-weight:700}
+.slot.qmk{outline:2px dashed var(--ac);outline-offset:-2px}.slot.qmk .sv{font-size:22px;font-weight:700;color:var(--ac)}.slot.hit{outline:2px solid var(--ac);outline-offset:-2px}.slot.ng{outline:2px solid #c0392b;outline-offset:-2px}.slot.pick{cursor:pointer;border:1px dashed var(--ac)}.slot.hit .sv{font-weight:700}
+.admtap{position:fixed;top:0;right:0;width:56px;height:56px;opacity:0;background:transparent;border:0;padding:0;z-index:5;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ftimer{text-align:center;font-weight:700;color:var(--ac);margin:4px 0;font-size:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}.rt th{font-size:12px;color:var(--sub);text-align:left;font-weight:600;padding:4px 6px}
 </style>
 </head>
 <body>
@@ -589,11 +591,147 @@ const MINOR_SET=(()=>{const a=DATA.findIndex(c=>c.name==="茶野真"),b=DATA.fin
 const NEAR_SET=DATA.filter(c=>c.team==="アフトクラトル"||c.team==="ガロプラ"||c.name.startsWith("ヒュース")).map(c=>c.name);
 const modal=document.getElementById("modal"),mtxt=document.getElementById("mtxt");
 function openModal(t){mtxt.textContent=t;modal.hidden=false}
+/* 管理設定：クイズの表示／非表示（この端末のブラウザにのみ保存） */
+let QHIDE=false;
+try{QHIDE=localStorage.getItem("wtqhide")==="1"}catch(e){}
+const QHIDE_HASH=/^#(qm|quiz|qp|mp|mpr|aki|qo\/.*)$/;
+let ADMT=[];
+function admTap(){const t=Date.now();ADMT=ADMT.filter(x=>t-x<3000);ADMT.push(t);if(ADMT.length>=5){ADMT=[];location.hash="#adm"}}
+function adminView(){
+  app.innerHTML=`${topbar("","管理画面")}
+  <p class="sub" style="margin-top:10px">表示の管理をします。設定はこの端末のこのブラウザにだけ保存されます。</p>
+  <h3>クイズ</h3>
+  <label class="tgl"><input type="checkbox" data-o="qhide"${QHIDE?" checked":""}><span>クイズを非表示にする<small>ホーム画面からクイズ（ソロ・マルチ）を隠します。データ一覧とQ&Aはそのまま使えます</small></span></label>
+  <p class="sub" style="font-size:12px">※ 表示を隠すだけで、パスワードなどの保護ではありません。</p>
+  <div class="qb"><button class="btn pri big" data-h="">ホームへ戻る</button></div>`;
+  scrollTo(0,0);
+}
 function home(){
-  app.innerHTML=`<h1>ボーダー隊員データベース</h1><p class="sub">ワールドトリガーの隊員データを見る・クイズで遊ぶ・公式Q&Aを読む</p>
-  <button class="bigbtn" data-h="#qm">クイズ<small>ソロ（ひとりで）／マルチプレイ（みんなで同じ問題）</small></button>
+  app.innerHTML=`<button class="admtap" data-a="admtap" aria-hidden="true" tabindex="-1"></button><h1>ボーダー隊員データベース</h1><p class="sub">ワールドトリガーの隊員データを見る${QHIDE?"":"・クイズで遊ぶ"}・公式Q&Aを読む</p>
+  ${QHIDE?"":`<button class="bigbtn" data-h="#qm">クイズ<small>ソロ（ひとりで）／マルチプレイ（みんなで同じ問題）</small></button>`}
   <button class="bigbtn" data-h="#list">キャラクター一覧<small>名前・所属隊・ポジションで検索できます</small></button>
-  <button class="bigbtn" data-h="#qa">公式Q&Aまとめ<small>公式Xの質問コーナーを、日付・言葉・ジャンルで探せます</small></button>`;
+  <button class="bigbtn" data-h="#qa">公式Q&Aまとめ<small>公式Xの質問コーナーを、日付・言葉・ジャンルで探せます</small></button>
+  <button class="bigbtn" data-h="#exam">遠征選抜試験まとめ<small>閉鎖環境試験：行きたい／行きたくない人のアンケート・チーム順位</small></button>`;
+  scrollTo(0,0);
+}
+/* ===== 遠征選抜試験：閉鎖環境試験（第1試験）まとめ =====
+   出典：アンケートは単行本23巻の巻末おまけ（臨時隊長11人分）、結果は遠征選抜試験（ジャンプSQ連載）の掲載内容を、
+   ファンサイト・ファンWikiの記載をもとに整理したもの。理由欄は要約。 */
+const EXT_TEAMS=[
+ {n:9,leader:"水上敏志",pts:13418,m:[["水上敏志",78],["今結花",138],["荒船哲次",134],["樫尾由多嘉",115],["照屋文香",121]]},
+ {n:6,leader:"古寺章平",pts:13378,m:[["古寺章平",164],["六田梨香",45],["奥寺常幸",87],["三浦雄太",86],["木虎藍",135]]},
+ {n:7,leader:"諏訪洸太郎",pts:12537,m:[["諏訪洸太郎",168],["宇井真登華",120],["隠岐孝二",112],["三雲修",131],["香取葉子",18]]},
+ {n:10,leader:"村上鋼",pts:11887,m:[["村上鋼",94],["氷見亜季",107],["堤大地",103],["熊谷友子",79],["蔵内和紀",120]]},
+ {n:11,leader:"若村麓郎",pts:11678,m:[["若村麓郎",40],["細井真織",108],["半崎義人",58],["笹森日佐人",97],["ヒュース",130]]},
+ {n:4,leader:"北添尋",pts:11527,m:[["北添尋",86],["染井華",129],["外岡一斗",104],["菊地原士郎",53],["南沢海",82]]},
+ {n:1,leader:"歌川遼",pts:11462,m:[["歌川遼",142],["志岐小夜子",49],["漆間恒",32],["空閑遊真",127],["巴虎太郎",82]]},
+ {n:8,leader:"二宮匡貴",pts:11394,m:[["二宮匡貴",102],["加賀美倫",95],["東春秋",108],["雨取千佳",66],["絵馬ユズル",43]]},
+ {n:5,leader:"来馬辰也",pts:10969,m:[["来馬辰也",157],["小佐野瑠衣",78],["穂刈篤",78],["小荒井登",106],["弓場拓磨",126]]},
+ {n:3,leader:"柿崎国治",pts:10689,m:[["柿崎国治",113],["藤丸のの",121],["影浦雅人",54],["別役太一",64],["犬飼澄晴",107]]},
+ {n:2,leader:"王子一彰",pts:10676,m:[["王子一彰",128],["仁礼光",84],["辻新之助",79],["生駒達人",69],["帯島ユカリ",79]]}
+];
+/* 臨時隊長11人の個人選抜アンケート：want=一緒に行きたい人、not=行きたくない人（[名前,理由の要約]） */
+const EXT_SURVEY=[
+ {n:1,leader:"歌川遼",want:["宇佐美栞","古寺章平","一条雪丸","外岡一斗","柿崎国治"],not:[]},
+ {n:2,leader:"王子一彰",want:["生駒達人","加古望","佐伯竜司","ヒュース","雨取千佳"],not:[["三輪秀次","冗談が通じなさそうだから"]]},
+ {n:3,leader:"柿崎国治",want:["弓場拓磨","生駒達人","東春秋","小早川杏","片桐隆明"],not:[]},
+ {n:4,leader:"北添尋",want:["来馬辰也","今結花","諏訪洸太郎","空閑遊真","王子一彰"],not:[["真木理佐","怒られそうだから"]]},
+ {n:5,leader:"来馬辰也",want:["東春秋","堤大地","若村麓郎","仁礼光","辻新之助"],not:[]},
+ {n:6,leader:"古寺章平",want:["東春秋","宇佐美栞","半崎義人","染井華","風間蒼也"],not:[["影浦雅人","サイドエフェクトの扱いが難しいから※"],["漆間恒","協調性に欠けるから"]]},
+ {n:7,leader:"諏訪洸太郎",want:["東春秋","冬島慎次","柿崎国治","空閑遊真","三上歌歩"],not:[["風間蒼也","うっとうしいから"],["草壁早紀","生意気だから"]]},
+ {n:8,leader:"二宮匡貴",want:["東春秋","出水公平","村上鋼","水上敏志","月見蓮"],not:[["加古望","わがままだから"],["太刀川慶","頭が悪いから"]]},
+ {n:9,leader:"水上敏志",want:["ヒュース","菊地原士郎","国近柚宇","当真勇","太刀川慶"],not:[["漆間恒","性格が悪いから"],["月見蓮","怖そうで厳しそうだから"]]},
+ {n:10,leader:"村上鋼",want:["荒船哲次","影浦雅人","空閑遊真","太刀川慶","北添尋"],not:[["巴虎太郎","心配になるから"],["黒江双葉","心配になるから"]]},
+ {n:11,leader:"若村麓郎",want:["犬飼澄晴","東春秋","里見一馬","来馬辰也","北添尋"],not:[["木虎藍","見下されている気がするから"],["真木理佐","見下されているから"]]}
+];
+/* 臨時隊長以外で公開されている回答（203話・公式Q&A） */
+const EXT_SURVEY2=[
+ {who:"三雲修",src:"203話",want:["木虎藍","菊地原士郎","出水公平","東春秋","二宮匡貴"],not:[["香取葉子","（理由は不明）"]],note:"「行きたくない人」は香取葉子。実際のチームは同じ諏訪7番隊でした。"},
+ {who:"空閑遊真",src:"203話・公式Q&A",want:["緑川駿","影浦雅人","北添尋","村上鋼","当真勇"],not:null,note:"「行きたくない人」の名前は明かされていません。影浦も遊真の名前を書いていると思われる、と公式Q&Aで答えられています。"},
+ {who:"雨取千佳",src:"203話",want:["絵馬ユズル"],not:null,note:"「行きたい人」はユズル1人のみで、「行きたくない人」の名前は明かされていません。"},
+ {who:"ヒュース",src:"203話",want:["東春秋","村上鋼","犬飼澄晴","水上敏志"],not:null,extra:"さらにオペレーターとして今結花と人見摩子（サイトの表記は「摩子」）を挙げています。",note:"「行きたくない人」の名前は確認できませんでした。"},
+ {who:"菊地原士郎",src:"公式Q&A（2024/1/12）",want:["宇佐美栞","東春秋","宇野隼人","半崎義人","三雲修"],not:[["南沢海",""],["真木理佐",""]],note:"木虎の「行きたい人」に修の名前は『ないと思う』と公式Q&Aで答えられています。"}
+];
+const EXT_AFFIL={"ヒュース":"玉狛第二"};/* 元の所属隊の補正 */
+let EXTAB="survey",EXV="p",EXQ="";
+const extAffil=nm=>{if(EXT_AFFIL[nm])return EXT_AFFIL[nm];const c=DATA.find(x=>baseNm(x.name)===nm);return c?c.team:"—"};
+const extRows=()=>{const a=[];EXT_TEAMS.forEach(t=>t.m.forEach(([x,p])=>a.push({x,p,n:t.n,ld:t.leader,aff:extAffil(x)})));a.sort((u,v)=>v.p-u.p);let rk=0,pv=null;a.forEach((r,i)=>{if(r.p!==pv){rk=i+1;pv=r.p}r.rk=rk});return a};
+const extQ=t=>norm(t);
+function extHay(r){const rd=READ[r.x];return extQ([r.x,rd?rd.rs.join("")+rd.rg.join(""):"",r.n+"番隊",r.ld+"隊",r.ld+r.n+"番隊",r.aff].join(" "))}
+const extMatch=(h,q)=>!q||q.split(" ").every(t=>h.includes(t));
+function extGroups(rows,key){
+  const g={};rows.forEach(r=>{const k=key(r);(g[k]=g[k]||[]).push(r)});
+  const a=Object.entries(g).map(([k,m])=>({k,m,sum:m.reduce((t,r)=>t+r.p,0)}));
+  a.sort((u,v)=>v.sum-u.sum);return a;
+}
+function examIndivDraw(){
+  const el=document.getElementById("exres");if(!el)return;
+  const q=EXQ.trim().split(/\s+/).map(extQ).filter(Boolean).join(" ");
+  const all=extRows();
+  const hit=all.filter(r=>extMatch(extHay(r),q));
+  const exLabel=t=>extQ(`${t.n}番隊 ${t.leader}隊 ${t.leader}${t.n}番隊`);
+  const gx=extGroups(all,r=>r.n+"|"+r.ld),go=extGroups(all,r=>r.aff);
+  const teamLbl=g=>{const [n,ld]=g.k.split("|");return `${n}番隊（隊長：${ld}）`};
+  const gxHit=gx.filter(g=>{const [n,ld]=g.k.split("|");return q&&q.split(" ").every(t=>exLabel({n,leader:ld}).includes(t))});
+  const goHit=go.filter(g=>q&&g.k!=="—"&&q.split(" ").every(t=>extQ(g.k).includes(t)));
+  const box=(lbl,kind,g)=>`<div class="card" style="padding:8px 10px;margin:6px 0"><div class="sub">${kind}</div><b>${lbl}</b>　合計 <b>${g.sum}</b>点<span class="sub">（${g.m.length}人・平均${(g.sum/g.m.length).toFixed(1)}）</span><div class="sub" style="font-size:12px">${g.m.map(r=>`${esc(r.x)} ${r.p}`).join("／")}</div></div>`;
+  let h="";
+  if(q)h+=gxHit.map(g=>box(teamLbl(g),"試験のチーム",g)).join("")+goHit.map(g=>box(esc(g.k),"元の所属隊（試験に参加したメンバー分）",g)).join("");
+  if(EXV==="p"){
+    h+=`<table class="rt"><tr><th>順位</th><th>隊員</th><th>点</th></tr>${hit.map(r=>`<tr><td>${r.rk}</td><td>${examName(r.x)}<br><span class="sub">試験：${r.n}番隊／所属：${esc(r.aff)}</span></td><td>${r.p}</td></tr>`).join("")||'<tr><td colspan="3">該当なし</td></tr>'}</table>`;
+  }else{
+    const src=EXV==="t"?gx:go;
+    const rows=src.map((g,i)=>({g,i})).filter(({g})=>!q||(EXV==="t"?gxHit:goHit).includes(g)||g.m.some(r=>hit.includes(r)));
+    h+=`<table class="rt"><tr><th>順位</th><th>${EXV==="t"?"試験のチーム":"元の所属隊"}</th><th>合計</th></tr>${rows.map(({g,i})=>`<tr><td>${i+1}</td><td>${EXV==="t"?esc(teamLbl(g)):esc(g.k)}<br><span class="sub">${g.m.map(r=>esc(r.x.replace(/^(.{1,3}).*$/,"$1"))).join("・")}（${g.m.length}人・平均${(g.sum/g.m.length).toFixed(1)}）</span></td><td>${g.sum}</td></tr>`).join("")||'<tr><td colspan="3">該当なし</td></tr>'}</table>`;
+    if(EXV==="o")h+=`<p class="sub" style="font-size:12px">※ 元の所属隊ごとに、試験に参加した人数が違います。平均も参考にしてください。</p>`;
+  }
+  el.innerHTML=h;
+}
+function examName(nm){
+  const c=DATA.find(x=>baseNm(x.name)===nm);
+  return c?`<button class="nlk" data-h="#c${c.id}">${esc(nm)}</button>`:esc(nm);
+}
+function examView(){
+  const teamOf={};EXT_TEAMS.forEach(t=>t.m.forEach(([nm])=>{teamOf[nm]=t.n}));
+  const tab=(v,l)=>`<button data-a="examtab" data-v="${v}" class="${EXTAB===v?"on":""}">${l}</button>`;
+  let body="";
+  if(EXTAB==="survey"){
+    const cw={},cn={};
+    EXT_SURVEY.forEach(r=>{r.want.forEach(x=>cw[x]=(cw[x]||0)+1);r.not.forEach(([x])=>cn[x]=(cn[x]||0)+1)});
+    const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]||0).filter(([,n],_,a)=>n>=Math.min(2,a[0][1])).map(([x,n])=>`${examName(x)}（${n}人）`).join("、");
+    body=`<p class="sub">公開されているのは<b>臨時隊長11人分</b>です（一緒に行きたい人5人まで・行きたくない人2人まで）。他の隊員の回答は明かされていません。✔は、実際にその隊長のチームに入ったメンバーです。</p>
+    <div class="card" style="padding:10px;margin:8px 0">
+      <div class="sub">行きたい人に選ばれた回数が多い人（2人以上）</div><div>${top(cw)}</div>
+      <div class="sub" style="margin-top:6px">行きたくない人に選ばれた回数が多い人（2人以上）</div><div>${top(cn)||"—"}</div>
+    </div>`+EXT_SURVEY.map(r=>{
+      const own=new Set((EXT_TEAMS.find(t=>t.n===r.n)||{m:[]}).m.map(x=>x[0]));
+      return `<div class="card" style="padding:10px;margin:8px 0"><h3 style="margin:0 0 6px">${r.n}番隊　${examName(r.leader)}<span class="sub">（隊長）</span></h3>
+      <div class="sub">一緒に行きたい人</div><div>${r.want.map(x=>examName(x)+(own.has(x)?" ✔":"")).join("、")}</div>
+      <div class="sub" style="margin-top:6px">一緒に行きたくない人</div><div>${r.not.length?r.not.map(([x,w])=>`${examName(x)}${own.has(x)?" ⚠":""}<span class="sub">（${esc(w)}）</span>`).join("<br>"):"なし"}</div></div>`}).join("")+
+    `<h3 style="margin:14px 0 4px">臨時隊長以外の公開回答</h3>
+    <p class="sub">玉狛第二のメンバーなどは、203話や公式Q&Aで一部が明かされています。名前が挙がらなかった欄は「未公開」です。</p>`+EXT_SURVEY2.map(r=>{
+      const own=new Set((EXT_TEAMS.find(t=>t.m.some(([x])=>x===r.who))||{m:[]}).m.map(x=>x[0]));
+      return `<div class="card" style="padding:10px;margin:8px 0"><h3 style="margin:0 0 6px">${examName(r.who)}<span class="sub">（${esc(r.src)}）</span></h3>
+      <div class="sub">一緒に行きたい人</div><div>${r.want.map(x=>examName(x)+(own.has(x)?" ✔":"")).join("、")}${r.extra?`<div class="sub">${esc(r.extra)}</div>`:""}</div>
+      <div class="sub" style="margin-top:6px">一緒に行きたくない人</div><div>${r.not?r.not.map(([x,w])=>`${examName(x)}${own.has(x)?" ⚠":""}${w?`<span class="sub">（${esc(w)}）</span>`:""}`).join("、"):"未公開"}</div>
+      <div class="sub" style="margin-top:6px;font-size:12px">${esc(r.note)}</div></div>`}).join("")+
+    `<p class="sub" style="font-size:12px">※ 古寺の「影浦雅人」は1つのサイトの記載のみで確認しています（理由欄はいずれも要約）。小早川杏は表記どおりに載せています。空閑の5人目の緑川は、複数のサイトで確認できますが、名前が「しゅん」とだけ書かれた記載をもとにしています。</p>`;
+  }else if(EXTAB==="team"){
+    body=`<p class="sub">第1試験（閉鎖環境試験・3/17〜3/23の7日間）の最終チーム順位です。点数は、課題・戦闘シミュレーション・特別課題・A級評価などの合計です。</p>
+    <table class="rt"><tr><th>順位</th><th>部隊</th><th>点数</th></tr>${EXT_TEAMS.map((t,i)=>`<tr><td>${i+1}</td><td>${t.n}番隊（隊長：${examName(t.leader)}）<br><span class="sub">${t.m.map(([x])=>examName(x)).join("・")}</span></td><td>${t.pts.toLocaleString("en-US")}</td></tr>`).join("")}</table>
+    <p class="sub" style="font-size:12px">※ 点数はファンWikiの記載です。個人ごとの総合得点は確認できませんでした。</p>`;
+  }else{
+    const sg=(v,l)=>`<button data-a="examv" data-v="${v}" class="${EXV===v?"on":""}">${l}</button>`;
+    body=`<p class="sub">A級隊員による評価点（7日間の合計）です。生活の様子などに対する加点・減点で、個人の総合得点とは別です。<b>試験のチーム</b>と<b>元の所属隊</b>のどちらでも検索できます（例：「9番隊」「水上」「玉狛第二」「二宮隊」「みくも」）。チーム名に合う場合は合計点も表示します。</p>
+    <div class="seg" style="margin:6px 0">${sg("p","個人")}${sg("t","試験のチーム別")}${sg("o","元の所属隊別")}</div>
+    <input id="exq" type="search" value="${esc(EXQ)}" placeholder="隊員名・チーム名で検索" autocomplete="off" style="width:100%;padding:9px 10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);margin:4px 0 8px">
+    <div id="exres"></div>
+    <p class="sub" style="font-size:12px">※ ファンWikiの記載（7日間の最終値）をもとにしています。元の所属隊はアプリのデータ（ヒュースは玉狛第二）です。</p>`;
+  }
+  app.innerHTML=`${topbar("","遠征選抜試験")}<h2 class="qt" style="margin-top:6px">閉鎖環境試験まとめ</h2>
+  <div class="seg" style="margin:6px 0 10px">${tab("survey","行きたい／行きたくない")}${tab("team","チーム順位")}${tab("indiv","A級評価の個人順位")}</div>${body}
+  <p class="sub" style="font-size:12px;margin-top:14px">出典：単行本23巻の巻末おまけ、203話、公式Q&A、遠征選抜試験（ジャンプSQ連載）。ファンサイト・ファンWikiの記載を照合して整理しています。</p>`;
+  if(EXTAB==="indiv")examIndivDraw();
   scrollTo(0,0);
 }
 function topbar(right,title){return `<div class="topbar"><button class="homebtn" data-a="gohome" aria-label="ホームへ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v10h5v-6h3v6h5V10"/></svg></button>${title?`<h1 class="ttl">${title}</h1>`:""}<div>${right||""}</div></div>`}
@@ -603,6 +741,7 @@ function quizSelect(){
   <button class="bigbtn" data-h="#qo/chart">チャートクイズ<small>パラメーターのチャートから当てる</small></button>
   <button class="bigbtn" data-h="#qo/trig">トリガーセットクイズ<small>メイン・サブのトリガーセットから当てる</small></button>
   <button class="bigbtn" data-h="#qo/slot">トリガー穴埋めクイズ<small>トリガーセットの「？」に入るトリガーを当てる</small></button>
+  <button class="bigbtn" data-h="#qo/where">トリガー配置クイズ<small>キャラのトリガーが、どの枠にセットされているかを当てる</small></button>
   <button class="bigbtn" data-h="#qo/aki">キャラ当てクイズ<small>質問をして、アプリの答え（はい・いいえなど）からキャラを当てる</small></button>`;
   scrollTo(0,0);
 }
@@ -625,13 +764,14 @@ function pickSet(pool,type,count){
 }
 function startQuiz(type){
   if(type==="slot"){startSlot();return}
+  if(type==="where"){startWhere();return}
   const groups={};
   if(type==="trig")qPool("trig").forEach(c=>{(groups[setKey(c)]=groups[setKey(c)]||[]).push(c.name)});
   let pool=qPool(type);
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
   const items=pickSet(pool,type,QCOUNT),per=({easy:1,normal:2,hard:3})[TYPED]||0;
   const need=items.map(c=>type==="trig"?groups[setKey(c)].length:1);
-  QZ={type,items,i:0,phase:"q",groups,typed:!!TYPED,level:TYPED||null,per,need,max:need.reduce((p,q)=>p+q,0)*per,ans:[],pts:[],det:[]};
+  QZ={type,items,i:0,phase:"q",groups,typed:!!TYPED,level:TYPED||null,per,need,fast:!!(FAST&&TYPED),win:FASTSEC*1000,raw:[],max:need.reduce((p,q)=>p+q,0)*per*((FAST&&TYPED)?2:1),ans:[],pts:[],det:[]};
   if(location.hash==="#qp")quizPlay();else location.hash="#qp";
 }
 function pc(k,n,v,fr){let cls="slot",b=v;if(v==="■"){cls+=" blk";b="黒塗り"}else if(!v){cls+=" free";b=fr||"FREE"}return `<div class="${cls}"><span class="sn">${k}${n+1}</span><span class="sv">${b}</span></div>`}
@@ -807,13 +947,38 @@ function bestAssign(names,inputs){
 }
 const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const answerNames=c=>QZ.type==="trig"?(QZ.groups[setKey(c)]||[c.name]):[c.name];
+/* ===== 早押しモード：速く答えるほど高得点（最大2倍。制限時間いっぱいで1倍） ===== */
+let FAST=false,FASTSEC=30,FT=null;
+const fastPts=(pt,ms,win)=>pt>0?Math.round(pt*(2-Math.min(Math.max(ms,0)/win,1))*10)/10:0;
+const fp=n=>String(Math.round((n||0)*10)/10);
+const ftHTML=()=>QZ&&QZ.fast&&QZ.typed?`<div class="ftimer" id="ftimer">⏱ 残り${Math.ceil(QZ.win/1000)}秒</div>`:"";
+function qTimer(){
+  if(FT){clearInterval(FT);FT=null}
+  if(!QZ||!QZ.fast||!QZ.typed||QZ.phase!=="q")return;
+  if(QZ.t0i!==QZ.i){QZ.t0i=QZ.i;QZ.t0=Date.now()}
+  const q=QZ,idx=QZ.i;
+  FT=setInterval(()=>{
+    if(QZ!==q||q.phase!=="q"||q.i!==idx){clearInterval(FT);FT=null;return}
+    const left=q.win-(Date.now()-q.t0),e=document.getElementById("ftimer");
+    if(e)e.textContent="⏱ 残り"+Math.max(0,Math.ceil(left/1000))+"秒";
+    if(left<=0){clearInterval(FT);FT=null;submitAnswer()}
+  },200);
+}
 /* ===== トリガー穴埋めクイズ：特定キャラの特定の枠のトリガーを当てる ===== */
 let SLOTTYPED=false,SLOTHIDE=false;
-/* 多くのキャラが持つトリガー（シールド・バッグワーム）は、特徴のあるキャラだけ出題する */
+/* 多くのキャラが持つトリガー（シールド・バッグワーム）は、特徴のあるキャラだけ出題する。
+   「そりゃわかる」トリガーは出題しない：各側の1つ目（主力トリガー。緑川のスコーピオンなど）と、
+   旋空（弧月と一緒）・スラスター（レイガストと一緒）のような相棒トリガー */
+const SLOT_MATE={"旋空":"弧月","スラスター":"レイガスト"};
+function slotObvious(v,i,t){
+  if(i===0)return true;
+  const m=SLOT_MATE[trigBase(t)];
+  return !!m&&v.main.concat(v.sub).some(x=>x&&trigBase(x)===m);
+}
 function slotCands(c){
   const v=VER[c.name],out=[];
   for(const side of ["main","sub"])v[side].forEach((t,i)=>{
-    if(!t||t==="■")return;
+    if(!t||t==="■"||slotObvious(v,i,t))return;
     if(t==="シールド"){const o=side==="main"?"sub":"main";if(!v[o].includes("シールド"))out.push({side,idx:i,t})}/* 片側にしかシールドがない */
     else if(t==="バッグワーム"){if(side==="main")out.push({side,idx:i,t})}/* メイン側に入れている */
     else out.push({side,idx:i,t});
@@ -827,7 +992,7 @@ function startSlot(){
   const pool=qPool("trig").filter(c=>slotCands(c).length);
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
   const items=pickSet(pool,"slot",QCOUNT).map(c=>{const a=slotCands(c),x=a[Math.floor(Math.random()*a.length)];return{c,side:x.side,idx:x.idx,t:x.t}});
-  QZ={type:"slot",items,i:0,phase:"q",typed:SLOTTYPED,hide:SLOTHIDE,per:1,need:[],groups:{},max:items.length,ans:[],pts:[],det:[]};
+  QZ={type:"slot",items,i:0,phase:"q",typed:SLOTTYPED,hide:SLOTHIDE,per:1,need:[],groups:{},fast:!!(FAST&&SLOTTYPED),win:FASTSEC*1000,raw:[],max:items.length*((FAST&&SLOTTYPED)?2:1),ans:[],pts:[],det:[]};
   if(location.hash==="#qp")quizPlay();else location.hash="#qp";
 }
 const slotPos=it=>`${it.side==="main"?"メイン":"サブ"}トリガー・上から${it.idx+1}つ目`;
@@ -842,47 +1007,102 @@ function slotGrid(it,show,hide){
 function slotPlay(){
   if(QZ.phase==="r"){
     const total=QZ.pts.reduce((p,q)=>p+(q||0),0);
-    const rows=QZ.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(baseNm(it.c.name))}<br><span class="sub">${slotPos(it)}</span></td><td>${esc(it.t)}</td><td>${(QZ.ans[i]||"").trim()?esc(QZ.ans[i]):"—"}</td><td>${QZ.pts[i]||0}点</td></tr>`).join("");
-    app.innerHTML=`${qbar("結果")}<h2 class="qt">リザルト</h2><div class="score">${total}<small> / ${QZ.max}点</small></div><table class="rt">${rows}</table><div class="qb"><button class="btn pri big" data-a="qhome">ホームへ戻る</button></div><div class="qb2"><button class="btn big" data-a="qchange">条件を変えて遊ぶ</button><button class="btn big" data-a="qagain">もう一度遊ぶ</button></div>`;
+    const rows=QZ.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(baseNm(it.c.name))}<br><span class="sub">${slotPos(it)}</span></td><td>${esc(it.t)}</td><td>${(QZ.ans[i]||"").trim()?esc(QZ.ans[i]):"—"}</td><td>${fp(QZ.pts[i])}点</td></tr>`).join("");
+    app.innerHTML=`${qbar("結果")}<h2 class="qt">リザルト</h2><div class="score">${fp(total)}<small> / ${QZ.max}点</small></div>${QZ.fast?'<p class="sub" style="text-align:center">早押しモード：速いほど最大2倍</p>':""}<table class="rt">${rows}</table><div class="qb"><button class="btn pri big" data-a="qhome">ホームへ戻る</button></div><div class="qb2"><button class="btn big" data-a="qchange">条件を変えて遊ぶ</button><button class="btn big" data-a="qagain">もう一度遊ぶ</button></div>`;
     scrollTo(0,0);return;
   }
   const it=QZ.items[QZ.i],last=QZ.i===QZ.items.length-1,bar=qbar(`第${QZ.i+1}問 / ${QZ.items.length}`);
   const head=`<h2 class="qt">${nameRuby(it.c.name)}の<br>${slotPos(it)}は？</h2>`;
   if(QZ.phase==="q"){
     const ask=QZ.typed?`<div class="ansbox"><input id="ans0" type="text" placeholder="トリガー名を入力（例：グラスホッパー）" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div class="qb"><button class="btn pri big" data-a="qans">回答する</button></div>`:`<div class="qb"><button class="btn pri big" data-a="qans">回答を見る</button></div>`;
-    app.innerHTML=`${bar}${head}${slotGrid(it,false,QZ.hide)}${ask}`;
+    app.innerHTML=`${bar}${ftHTML()}${head}${slotGrid(it,false,QZ.hide)}${ask}`;
   }else{
     const p=QZ.pts[QZ.i]||0,v=QZ.ans[QZ.i]||"";
-    const res=QZ.typed?`<div class="res"><div>あなたの回答：<b>${v.trim()?esc(v):"（未入力）"}</b></div><div class="pt">${p?"正解！":"不正解"}</div></div>`:"";
+    const res=QZ.typed?`<div class="res"><div>あなたの回答：<b>${v.trim()?esc(v):"（未入力）"}</b></div><div class="pt">${p?"正解！ +"+fp(p)+"点":"不正解"}</div>${fastNote()}</div>`:"";
     const nextLabel=last?(QZ.typed?"結果を見る":"ホームへ戻る"):"次へ";
     app.innerHTML=`${bar}${head}${res}<div class="ans"><div class="sub">答え</div><h2 class="aname">${esc(it.t)}</h2></div>${slotGrid(it,true)}<div class="qb"><button class="btn pri big" data-a="qnext">${nextLabel}</button></div>${last&&!QZ.typed?'<div class="qb2"><button class="btn big" data-a="qchange">条件を変えて遊ぶ</button><button class="btn big" data-a="qagain">もう一度遊ぶ</button></div>':""}`;
   }
-  scrollTo(0,0);
+  scrollTo(0,0);qTimer();
+}
+/* ===== トリガー配置クイズ：特定キャラの特定のトリガーは、どこにセットされている？ ===== */
+const whereLabel=(side,i)=>`${side==="main"?"メイン":"サブ"}${i+1}`;
+/* セットの中に1つだけあるトリガーだけを出題する（位置が1か所に決まるもの） */
+function whereCands(c){
+  const v=VER[c.name],all=v.main.concat(v.sub).filter(x=>x&&x!=="■");
+  return slotCands(c).filter(x=>all.filter(y=>y===x.t).length===1);
+}
+function startWhere(){
+  const pool=qPool("trig").filter(c=>whereCands(c).length);
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const items=pickSet(pool,"slot",QCOUNT).map(c=>{const a=whereCands(c),x=a[Math.floor(Math.random()*a.length)];return{c,side:x.side,idx:x.idx,t:x.t}});
+  QZ={type:"where",items,i:0,phase:"q",typed:true,per:1,need:[],groups:{},fast:!!FAST,win:FASTSEC*1000,raw:[],max:items.length*(FAST?2:1),ans:[],pts:[],det:[],pick:null};
+  if(location.hash==="#qp")quizPlay();else location.hash="#qp";
+}
+function whereGrid(it,mode){
+  const v=VER[it.c.name],n=Math.max(v.main.length,v.sub.length);let g="";
+  const cell=(side,k,i)=>{
+    if(mode==="q")return `<div class="slot pick" data-a="wpick" data-s="${side}" data-i="${i}"><span class="sn">${k}${i+1}</span><span class="sv" style="color:var(--sub)">タップ</span></div>`;
+    let h=pc(k,i,v[side][i]);
+    if(side===it.side&&i===it.idx)h=h.replace('class="slot','class="slot hit');
+    else if(QZ.pick&&QZ.pick.side===side&&QZ.pick.idx===i)h=h.replace('class="slot','class="slot ng');
+    return h;
+  };
+  for(let i=0;i<n;i++)g+=cell("sub","サブ",i)+cell("main","メイン",i);
+  return `<div class="tg"><div class="th">サブトリガー</div><div class="th">メイントリガー</div>${g}</div>`;
+}
+function wherePlay(){
+  if(QZ.phase==="r"){
+    const total=QZ.pts.reduce((p,q)=>p+(q||0),0);
+    const rows=QZ.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(baseNm(it.c.name))}<br><span class="sub">${esc(it.t)}</span></td><td>${whereLabel(it.side,it.idx)}</td><td>${QZ.ans[i]||"—"}</td><td>${fp(QZ.pts[i])}点</td></tr>`).join("");
+    app.innerHTML=`${qbar("結果")}<h2 class="qt">リザルト</h2><div class="score">${fp(total)}<small> / ${QZ.max}点</small></div>${QZ.fast?'<p class="sub" style="text-align:center">早押しモード：速いほど最大2倍</p>':""}<table class="rt">${rows}</table><div class="qb"><button class="btn pri big" data-a="qhome">ホームへ戻る</button></div><div class="qb2"><button class="btn big" data-a="qchange">条件を変えて遊ぶ</button><button class="btn big" data-a="qagain">もう一度遊ぶ</button></div>`;
+    scrollTo(0,0);return;
+  }
+  const it=QZ.items[QZ.i],last=QZ.i===QZ.items.length-1,bar=qbar(`第${QZ.i+1}問 / ${QZ.items.length}`);
+  const head=`<h2 class="qt">${nameRuby(it.c.name)}の<br>『${esc(it.t)}』は、どこにセットされている？</h2>`;
+  if(QZ.phase==="q"){
+    QZ.pick=null;
+    app.innerHTML=`${bar}${ftHTML()}${head}<p class="sub" style="text-align:center;margin:0 0 6px">セットされていると思う枠をタップして回答</p>${whereGrid(it,"q")}`;
+  }else{
+    const p=QZ.pts[QZ.i]||0,got=QZ.ans[QZ.i];
+    const res=`<div class="res"><div>あなたの回答：<b>${got||"（未回答）"}</b></div><div class="pt">${p?"正解！ +"+fp(p)+"点":"不正解"}</div>${fastNote()}</div>`;
+    app.innerHTML=`${bar}${head}${res}<div class="ans"><div class="sub">答え</div><h2 class="aname">${whereLabel(it.side,it.idx)}</h2></div>${whereGrid(it,"a")}<div class="qb"><button class="btn pri big" data-a="qnext">${last?"結果を見る":"次へ"}</button></div>`;
+  }
+  scrollTo(0,0);qTimer();
 }
 function submitAnswer(){
   if(!QZ||QZ.phase!=="q")return;
+  if(QZ.type==="where"){
+    const it=QZ.items[QZ.i],pk=QZ.pick,ok=pk&&pk.side===it.side&&pk.idx===it.idx?1:0;
+    QZ.ans[QZ.i]=pk?whereLabel(pk.side,pk.idx):"";QZ.raw[QZ.i]=ok;
+    const ms=QZ.fast?Date.now()-QZ.t0:0;(QZ.mss=QZ.mss||[])[QZ.i]=ms;QZ.pts[QZ.i]=QZ.fast?fastPts(ok,ms,QZ.win):ok;
+    QZ.phase="a";quizPlay();return;
+  }
   if(QZ.type==="slot"){
-    if(QZ.typed){const el=document.getElementById("ans0"),v=el&&typeof el.value==="string"?el.value:"";QZ.ans[QZ.i]=v;QZ.pts[QZ.i]=slotOK(QZ.items[QZ.i].t,v)?1:0}
+    if(QZ.typed){const el=document.getElementById("ans0"),v=el&&typeof el.value==="string"?el.value:"";QZ.ans[QZ.i]=v;const ok=slotOK(QZ.items[QZ.i].t,v)?1:0;QZ.raw[QZ.i]=ok;const ms=QZ.fast?Date.now()-QZ.t0:0;(QZ.mss=QZ.mss||[])[QZ.i]=ms;QZ.pts[QZ.i]=QZ.fast?fastPts(ok,ms,QZ.win):ok}
     QZ.phase="a";quizPlay();return;
   }
   if(QZ.typed){
     const c=QZ.items[QZ.i],names=answerNames(c),inputs=[];
     for(let k=0;k<names.length;k++){const el=document.getElementById("ans"+k);inputs.push(el&&typeof el.value==="string"?el.value:"")}
     const r=bestAssign(names,inputs);
+    QZ.raw[QZ.i]=r.total;
+    if(QZ.fast){const ms=Date.now()-QZ.t0;(QZ.mss=QZ.mss||[])[QZ.i]=ms;r.det.forEach(d=>{d.pt=fastPts(d.pt,ms,QZ.win)});r.total=Math.round(r.det.reduce((t,d)=>t+d.pt,0)*10)/10}
     QZ.ans[QZ.i]=inputs;QZ.pts[QZ.i]=r.total;QZ.det[QZ.i]=r.det;
   }
   QZ.phase="a";quizPlay();
 }
+const fastNote=()=>QZ.fast&&QZ.mss&&QZ.mss[QZ.i]!=null?`<div class="sub">回答時間 ${(Math.min(QZ.mss[QZ.i],QZ.win)/1000).toFixed(1)}秒（最大2倍・速いほど高得点）</div>`:"";
 function quizPlay(){
   if(!QZ){location.hash="";return}
   if(QZ.type==="slot"){slotPlay();return}
+  if(QZ.type==="where"){wherePlay();return}
   if(QZ.phase==="r"){
     const total=QZ.pts.reduce((p,q)=>p+(q||0),0);
     const rows=QZ.items.map((c,i)=>{
       const an=(QZ.ans[i]||[]).filter(x=>x&&x.trim());
-      return `<tr><td>${i+1}</td><td>${answerNames(c).join("、")}</td><td>${an.length?an.map(esc).join("／"):"—"}</td><td>${QZ.pts[i]||0}点</td></tr>`;
+      return `<tr><td>${i+1}</td><td>${answerNames(c).join("、")}</td><td>${an.length?an.map(esc).join("／"):"—"}</td><td>${fp(QZ.pts[i])}点</td></tr>`;
     }).join("");
-    app.innerHTML=`${qbar("結果")}<h2 class="qt">リザルト</h2><div class="score">${total}<small> / ${QZ.max}点</small></div><table class="rt">${rows}</table><div class="qb"><button class="btn pri big" data-a="qhome">ホームへ戻る</button></div><div class="qb2"><button class="btn big" data-a="qchange">条件を変えて遊ぶ</button><button class="btn big" data-a="qagain">もう一度遊ぶ</button></div>`;
+    app.innerHTML=`${qbar("結果")}<h2 class="qt">リザルト</h2><div class="score">${fp(total)}<small> / ${QZ.max}点</small></div>${QZ.fast?'<p class="sub" style="text-align:center">早押しモード：速いほど最大2倍</p>':""}<table class="rt">${rows}</table><div class="qb"><button class="btn pri big" data-a="qhome">ホームへ戻る</button></div><div class="qb2"><button class="btn big" data-a="qchange">条件を変えて遊ぶ</button><button class="btn big" data-a="qagain">もう一度遊ぶ</button></div>`;
     scrollTo(0,0);return;
   }
   const c=QZ.items[QZ.i],isC=QZ.type==="chart",last=QZ.i===QZ.items.length-1;
@@ -896,23 +1116,23 @@ function quizPlay(){
     let boxes="";
     if(QZ.typed)for(let k=0;k<n;k++)boxes+=`<div class="ansbox">${n>1?`<label class="ansl" for="ans${k}">回答${k+1}</label>`:""}<input id="ans${k}" type="text" placeholder="キャラクター名を入力（例：${({easy:"みくも おさむ",normal:"三雲 おさむ",hard:"三雲 修"})[QZ.level]||"三雲 修"}）" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
     const ask=QZ.typed?`${boxes}<div class="qb"><button class="btn pri big" data-a="qans">回答する</button></div>`:`<div class="qb"><button class="btn pri big" data-a="qans">回答を見る</button></div>`;
-    app.innerHTML=`${bar}<h2 class="qt">${isC?"このチャートのキャラクターは？":"このトリガーセットのキャラクターは？"}</h2>${qSame}${body}${ask}${isC?SRC:""}`;
+    app.innerHTML=`${bar}${ftHTML()}<h2 class="qt">${isC?"このチャートのキャラクターは？":"このトリガーセットのキャラクターは？"}</h2>${qSame}${body}${ask}${isC?SRC:""}`;
   }else{
     const p=QZ.pts[QZ.i]||0,det=QZ.det[QZ.i]||[];
     let res="";
     if(QZ.typed){
       if(n>1){
-        const lines=det.map(d=>`<div>${d.input&&d.input.trim()?esc(d.input):"（未入力）"}${d.pt>0?` → ${d.name}`:""}（${d.pt}点）</div>`).join("");
-        res=`<div class="res"><div class="sub">あなたの回答（順不同で判定）</div>${lines}<div class="pt">${p}<small> / ${n*QZ.per}点</small></div></div>`;
+        const lines=det.map(d=>`<div>${d.input&&d.input.trim()?esc(d.input):"（未入力）"}${d.pt>0?` → ${d.name}`:""}（${fp(d.pt)}点）</div>`).join("");
+        res=`<div class="res"><div class="sub">あなたの回答（順不同で判定）</div>${lines}<div class="pt">${fp(p)}<small> / ${n*QZ.per*(QZ.fast?2:1)}点</small></div>${fastNote()}</div>`;
       }else{
         const v=(det[0]&&det[0].input)||"";
-        res=`<div class="res"><div>あなたの回答：<b>${v.trim()?esc(v):"（未入力）"}</b></div><div class="pt">${p}点</div><div class="sub">${TIERS[QZ.level][p]}</div></div>`;
+        res=`<div class="res"><div>あなたの回答：<b>${v.trim()?esc(v):"（未入力）"}</b></div><div class="pt">${fp(p)}点</div><div class="sub">${TIERS[QZ.level][QZ.fast?QZ.raw[QZ.i]:p]}</div>${fastNote()}</div>`;
       }
     }
     const nextLabel=last?(QZ.typed?"結果を見る":"ホームへ戻る"):"次へ";
     app.innerHTML=`${bar}${res}<div class="ans"><div class="sub">答え</div><h2 class="aname${same.length>1?" multi":""}">${(same.length>1?same:[c.name]).map(nl).join("、")}</h2><div class="same" style="margin-top:0">名前をタップすると詳細を見られます</div></div>${body}<div class="qb"><button class="btn pri big" data-a="qnext">${nextLabel}</button></div>${last&&!QZ.typed?'<div class="qb2"><button class="btn big" data-a="qchange">条件を変えて遊ぶ</button><button class="btn big" data-a="qagain">もう一度遊ぶ</button></div>':""}${isC?SRC:""}`;
   }
-  scrollTo(0,0);
+  scrollTo(0,0);qTimer();
 }
 
 const opt=document.getElementById("opt"),obody=document.getElementById("obody");
@@ -927,20 +1147,25 @@ function optBody(type){
   ${type==="slot"?`<h3>表示</h3>
   <label class="tgl"><input type="checkbox" data-o="slothide"${SLOTHIDE?" checked":""}><span>出題枠以外のトリガーを非表示にする<small>問題中は「？」の枠以外を隠します（難しい）。答え合わせでは全体を表示</small></span></label>
   <h3>回答形式</h3>
-  <label class="tgl"><input type="checkbox" data-o="slottyped"${SLOTTYPED?" checked":""}><span>トリガー名を手打ちで入力<small>ひらがな可・「：突撃銃」「〈試作〉」は省略可（1問1点）。オフなら答えを見るだけ</small></span></label>`:AKM?"":`<h3>回答形式（手打ちで入力するモード）</h3>
+  <label class="tgl"><input type="checkbox" data-o="slottyped"${SLOTTYPED?" checked":""}><span>トリガー名を手打ちで入力<small>ひらがな可・「：突撃銃」「〈試作〉」は省略可（1問1点）。オフなら答えを見るだけ</small></span></label>`:type==="where"?"":AKM?"":`<h3>回答形式（手打ちで入力するモード）</h3>
   <label class="tgl"><input type="checkbox" data-o="easy"${TYPED==="easy"?" checked":""}><span>名前を手打ちで入力【簡単】<small>姓か名が合っていれば正解（1問1点）</small></span></label>
   <label class="tgl"><input type="checkbox" data-o="normal"${TYPED==="normal"?" checked":""}><span>名前を手打ちで入力【普通】<small>フルネームの読みで2点、姓か名だけなら1点（1問2点）</small></span></label>
   <label class="tgl"><input type="checkbox" data-o="hard"${TYPED==="hard"?" checked":""}><span>名前を手打ちで入力【難しい】<small>漢字まで合えば3点、読みなら2点、姓か名だけなら1点（1問3点）</small></span></label>
   <p class="sub" style="font-size:12px">※ すべてオフなら手打ちなしで答えを見ます。</p>`}
+  ${AKM?"":`<h3>早押しモード</h3>
+  <label class="tgl"><input type="checkbox" data-o="fast"${FAST?" checked":""}><span>早押しモード（速いほど高得点）<small>${type==="where"?"":"手打ち入力のときだけ有効。"}制限時間内に答えるほど、点数が最大2倍になります</small></span></label>
+  <div class="chips">${[20,30,60].map(n=>`<button class="chip${FASTSEC===n?" on":""}" data-o="fsec${n}">${n}秒</button>`).join("")}</div>
+  <p class="sub" style="font-size:12px;margin:6px 0 0">※ 制限時間が来ると、入力済みの内容で自動的に回答します。</p>`}
   ${AKM?`<h3>アプリが思い浮かべるキャラの人数</h3>
   <div class="chips">${[1,2,3].map(n=>`<button class="chip${AKN===n?" on":""}" data-o="akn${n}">${n}人</button>`).join("")}</div>
   <p class="sub" style="font-size:12px;margin:6px 0 0">人数が多いほど質問・解答の回数が増えます（質問${AK_QS[1]}／${AK_QS[2]}／${AK_QS[3]}回）。</p>`:""}`;
 }
-const slotIntro=()=>`<p class="note" style="margin-top:10px">トリガーセットの一部が「？」になっています。そこに入るトリガーを当てます。<br>シールド・バッグワームは多くのキャラが持つため、片側にだけ入れている・メインに入れているなど特徴のあるキャラだけ出題します。</p>`;
+const whereIntro=()=>`<p class="note" style="margin-top:10px">キャラとトリガー名が出ます。そのトリガーがどの枠にセットされているかを、枠をタップして答えます（タップした時点で回答）。<br>各側の1つ目の枠・旋空やスラスターのような相棒トリガー・セットに2つあるトリガー・シールドやバッグワームなどの定番は出題しません。</p>`;
+const slotIntro=()=>`<p class="note" style="margin-top:10px">トリガーセットの一部が「？」になっています。そこに入るトリガーを当てます。<br>各側の1つ目の枠や、旋空・スラスターのような相棒トリガーは出題しません。<br>シールド・バッグワームは多くのキャラが持つため、片側にだけ入れている・メインに入れているなど特徴のあるキャラだけ出題します。</p>`;
 function optScreen(type){
-  const nm={chart:"チャートクイズ",trig:"トリガーセットクイズ",slot:"トリガー穴埋めクイズ",aki:"キャラ当てクイズ"}[type];
+  const nm={chart:"チャートクイズ",trig:"トリガーセットクイズ",slot:"トリガー穴埋めクイズ",where:"トリガー配置クイズ",aki:"キャラ当てクイズ"}[type];
   app.innerHTML=`${topbar()}<button class="back" data-h="#quiz">‹ 種類選択</button><div class="qn" style="margin:4px 0">ソロモード・${nm}</div><h2 class="qt">オプション</h2>
-  ${type==="aki"?akIntro():type==="slot"?slotIntro():""}${optBody(type)}
+  ${type==="aki"?akIntro():type==="slot"?slotIntro():type==="where"?whereIntro():""}${optBody(type)}
   <div class="qb"><button class="btn pri big" data-a="${type==="aki"?"akstart":"qstart"}" data-s="${type}">開始</button></div>`;
   scrollTo(0,0);
 }
@@ -949,6 +1174,9 @@ function optClick(el){
   const tog=(re,f)=>{if(root.querySelectorAll)root.querySelectorAll("[data-o]").forEach(c=>{if(re.test(c.dataset.o))c.classList.toggle("on",f(c.dataset.o))})};
   if(/^cnt\d+$/.test(o)){QCOUNT=+o.slice(3);tog(/^cnt\d+$/,v=>v==="cnt"+QCOUNT);return}
   if(/^akn\d$/.test(o)){AKN=+o.slice(3);tog(/^akn\d$/,v=>v==="akn"+AKN);return}
+  if(o==="fast"){FAST=!!el.checked;return}
+  if(/^fsec\d+$/.test(o)){FASTSEC=+o.slice(4);tog(/^fsec\d+$/,v=>v==="fsec"+FASTSEC);return}
+  if(o==="qhide"){QHIDE=!!el.checked;try{localStorage.setItem("wtqhide",QHIDE?"1":"0")}catch(e){}return}
   if(o==="slottyped"){SLOTTYPED=!!el.checked;return}
   if(o==="slothide"){SLOTHIDE=!!el.checked;return}
   if(o==="minor")MINOR=el.checked;
@@ -1222,7 +1450,7 @@ function akGuess(text){
 /* ===== マルチプレイ（Cloudflare Workers + Durable Objects／WebSocket・サインイン不要・ホストなし） ===== */
 const MP_SERVER="";/* ← ここにサーバー（Worker）のURLを書きます。例："https://wt-mp.あなたのアカウント.workers.dev" */
 const MPPER={easy:1,normal:2,hard:3},MPLV={easy:"簡単",normal:"普通",hard:"難しい"},MPTY={chart:"チャートクイズ",trig:"トリガーセットクイズ"};
-let MP=null,MPSEQ=0,MPCFG={type:"chart",level:"normal",mode:"timer",limit:30,count:10,minor:false,near:false,nick:"",code:""};
+let MP=null,MPSEQ=0,MPCFG={type:"chart",level:"normal",mode:"timer",limit:30,count:10,minor:false,near:false,fast:false,nick:"",code:""};
 const MPT={tick:500,wait:8000,fto:8000};
 const mpBase=()=>String((typeof window!=="undefined"&&window.WT_MP_URL)||MP_SERVER||"").replace(/\/+$/,"");
 async function mpApi(path){
@@ -1245,7 +1473,7 @@ function mpUid(){
 const mpNow=()=>Date.now()+(MP?MP.off:0);
 function qmSelect(){
   app.innerHTML=`${topbar("","クイズ")}<h2 class="qt">モードを選んでください</h2>
-  <button class="bigbtn" data-h="#quiz">ソロモード<small>ひとりで遊ぶ（チャート・トリガーセット・トリガー穴埋め・キャラ当て）</small></button>
+  <button class="bigbtn" data-h="#quiz">ソロモード<small>ひとりで遊ぶ（チャート・トリガーセット・穴埋め・配置・キャラ当て）</small></button>
   <button class="bigbtn" data-h="#mp">マルチプレイモード<small>サインイン不要。みんなで同じ問題を解く（進行はアプリが自動で行います）</small></button>`;
   scrollTo(0,0);
 }
@@ -1268,6 +1496,7 @@ function mpMenuDraw(){
   <h3>ルームを作る（友だち用）</h3>
   <div class="fl">クイズの種類</div>${seg("type",[["chart","チャートクイズ"],["trig","トリガーセットクイズ"]])}
   <div class="fl">難しさ（名前の手打ち入力。1問あたりの点数が変わります）</div>${seg("level",[["easy","簡単（1点）"],["normal","普通（2点）"],["hard","難しい（3点）"]])}
+  <div class="fl">得点の付け方</div>${seg("fast",[["false","通常"],["true","早押し（速いほど高得点）"]])}
   <div class="fl">進行方式</div>${seg("mode",[["timer","制限時間つき"],["all","全員が答えたら進む"]])}
   ${MPCFG.mode==="timer"?`<div class="fl">1問あたりの制限時間</div>${seg("limit",[["20","20秒"],["30","30秒"],["60","60秒"]])}`:""}
   <div class="fl">問題数</div>${seg("count",QCOUNTS.map(([n,l])=>[String(n),l]))}
@@ -1302,7 +1531,7 @@ function mpErr(e){
 function mpMeta(cfg){
   const items=mpBuild(cfg);
   if(items.length<1)throw new Error("noitems");
-  return{type:cfg.type,level:cfg.level,mode:cfg.mode,limit:+cfg.limit||30,items};
+  return{type:cfg.type,level:cfg.level,mode:cfg.mode,limit:+cfg.limit||30,fast:!!cfg.fast,items};
 }
 async function mpCreate(){
   mpSaveInputs();
@@ -1398,7 +1627,7 @@ function mpLeave(){
   try{sessionStorage.removeItem("wtmp")}catch(e){}
   try{mpSend(m,{t:"leave"});setTimeout(()=>{try{m.ws.close()}catch(e){}},200)}catch(e){}
 }
-function mpMaxPts(r){return r.meta.items.reduce((s,x)=>s+(x?x.g.length:0),0)*r.meta.per}
+function mpMaxPts(r){return r.meta.items.reduce((s,x)=>s+(x?x.g.length:0),0)*r.meta.per*(r.meta.fast?2:1)}
 function mpRank(list){
   const s=list.slice().sort((a,b)=>(b.total||0)-(a.total||0)||(a.at||0)-(b.at||0));
   let r=0,prev=null;
@@ -1433,7 +1662,7 @@ function mpView(){
   const st=r.st,meta=r.meta,i=st.i,it=meta.items[i];
   const endNote=m.ended?'<p class="note">ルームは閉じられました。この画面の結果はそのまま見られます。</p>':"";
   const net=m.fail>=3?'<p class="note" style="color:#c0392b">サーバーに接続できません。再接続を試みています…</p>':"";
-  const cfgLine=`${MPTY[meta.type]}　／　${MPLV[meta.level]}（1問${meta.per}点）　／　${meta.mode==="timer"?`1問${meta.limit||30}秒`:"全員が答えたら次へ"}　／　全${meta.n}問　／　2〜8人`;
+  const cfgLine=`${MPTY[meta.type]}　／　${MPLV[meta.level]}（1問${meta.per}点）　／　${meta.mode==="timer"?`1問${meta.limit||30}秒`:"全員が答えたら次へ"}${meta.fast?"　／　早押し（速いほど最大2倍）":""}　／　全${meta.n}問　／　2〜8人`;
   const psig=m.players.map(p=>[p.id,p.nick,p.total||0,p.ans?Object.keys(p.ans).length:0,p.online?1:0].join(":")).join(",");
   if(st.phase==="lobby"){
     const sig="l|"+m.players.map(p=>p.id+(p.go?1:0)).join(",")+"|"+psig+"|"+m.fail+"|"+(m.me.go?1:0);
@@ -1451,7 +1680,7 @@ function mpView(){
     if(m.sig===sig)return;m.sig=sig;m.key="";
     const rk=mpRank(m.players),max=mpMaxPts(r);
     app.innerHTML=`${mpHead(m)}<h2 class="qt">最終結果</h2>${endNote}
-    <table class="rt">${rk.map(p=>`<tr><td>${p.rank}</td><td>${qesc(p.nick||"?")}${p.id===m.uid?'<span class="sub">（あなた）</span>':""}</td><td>${p.total||0}<span class="sub"> / ${max}</span></td></tr>`).join("")}</table>
+    <table class="rt">${rk.map(p=>`<tr><td>${p.rank}</td><td>${qesc(p.nick||"?")}${p.id===m.uid?'<span class="sub">（あなた）</span>':""}</td><td>${fp(p.total)}<span class="sub"> / ${max}</span></td></tr>`).join("")}</table>
     <div class="qb2" style="margin-top:18px"><button class="btn pri big" data-a="mpexit">ルームを出る</button></div>`;
     return;
   }
@@ -1485,7 +1714,7 @@ function mpView(){
   const nl=nm=>`<button class="nlk" data-a="pop" data-n="${qesc(nm)}">${nameRuby(nm)}</button>`;
   const rows=rk.map(p=>{
     const a=p.ans&&p.ans[i],ins=a?a.in.filter(x=>x&&x.trim()).map(qesc).join("／"):"";
-    return `<tr><td>${p.rank}</td><td>${qesc(p.nick||"?")}${p.id===m.uid?'<span class="sub">（あなた）</span>':""}<div class="sub">${a?(ins||"（未入力）"):"（未回答）"}</div></td><td>${a?"+"+(a.pt||0):"—"}</td><td>${p.total||0}</td></tr>`;
+    return `<tr><td>${p.rank}</td><td>${qesc(p.nick||"?")}${p.id===m.uid?'<span class="sub">（あなた）</span>':""}<div class="sub">${a?(ins||"（未入力）"):"（未回答）"}</div></td><td>${a?"+"+fp(a.pt):"—"}</td><td>${fp(p.total)}</td></tr>`;
   }).join("");
   app.innerHTML=`${bar}<div class="ans"><div class="sub">答え</div><h2 class="aname${it.g.length>1?" multi":""}">${it.g.map(nl).join("、")}</h2><div class="same" style="margin-top:0">名前をタップすると詳細を見られます</div></div>${body}
   <h3>みんなの結果（合計 / ${max}点満点）</h3><table class="rt mpt"><tr><td></td><td class="sub">名前・回答</td><td class="sub">今回</td><td class="sub">合計</td></tr>${rows}</table>
@@ -1520,7 +1749,7 @@ app.onclick=e=>{
     akAsk(q);return}
   if(a==="akguess"){akGuess(mpVal("akguess"));return}
   if(a==="akgive"){if(AK&&!AK.over){AK.over="give";akiView()}return}
-  if(a==="mpcfg"){mpSaveInputs();const k=el.dataset.k,v=el.dataset.v;if(k==="minor"||k==="near")MPCFG[k]=!MPCFG[k];else if(k==="limit")MPCFG.limit=+v;else if(k==="count")MPCFG.count=+v;else MPCFG[k]=v;mpMenuDraw();return}
+  if(a==="mpcfg"){mpSaveInputs();const k=el.dataset.k,v=el.dataset.v;if(k==="minor"||k==="near")MPCFG[k]=!MPCFG[k];else if(k==="fast")MPCFG.fast=v==="true";else if(k==="limit")MPCFG.limit=+v;else if(k==="count")MPCFG.count=+v;else MPCFG[k]=v;mpMenuDraw();return}
   if(a==="mpquick"){mpQuick();return}
   if(a==="mpcreate"){mpCreate();return}
   if(a==="mpjoin"){mpJoin(mpVal("mpcode"));return}
@@ -1528,9 +1757,12 @@ app.onclick=e=>{
   if(a==="mpgo"){mpGo();return}
   if(a==="mpans"){mpSubmit();return}
   if(a==="mpexit"){location.hash="#qm";return}
+  if(a==="admtap"){admTap();return}
+  if(a==="examtab"){EXTAB=el.dataset.v;examView();return}
+  if(a==="examv"){EXV=el.dataset.v;examView();return}
   if(a==="endq"){openModal("本当に終了しますか？");return}
   if(a==="gohome"){
-    if(cur==="#list"||cur==="#quiz"||cur==="#qm"||cur==="#mp"||cur==="#qa"||cur.indexOf("#qa/")===0||cur.indexOf("#qo/")===0){QZ=null;location.hash="";return}
+    if(cur==="#list"||cur==="#quiz"||cur==="#qm"||cur==="#mp"||cur==="#qa"||cur.indexOf("#qa/")===0||cur.indexOf("#qo/")===0||cur==="#adm"){QZ=null;location.hash="";return}
     openModal(cur==="#qp"?"本当に終了しますか？":cur==="#mpr"?"ルームから退出してホームに戻りますか？":"ホームに戻りますか？");
     return}
   if(a==="minor"){MINOR=el.checked;return}
@@ -1538,6 +1770,7 @@ app.onclick=e=>{
   if(a==="typed"){TYPED=el.checked;return}
   if(a==="pop"){openPop(el.dataset.n);return}
   if(a==="qstart"){startQuiz(s);return}
+  if(a==="wpick"){if(QZ&&QZ.type==="where"&&QZ.phase==="q"){QZ.pick={side:el.dataset.s,idx:+el.dataset.i};submitAnswer()}return}
   if(a==="qans"&&QZ){submitAnswer();return}
   if(a==="qhome"){QZ=null;location.hash="";return}
   if(a==="qagain"&&QZ){startQuiz(QZ.type);return}
@@ -1557,6 +1790,7 @@ app.onclick=e=>{
   detail(HS.id,true);
 };
 
+app.oninput=e=>{if(e.target&&e.target.id==="exq"){EXQ=e.target.value;examIndivDraw()}};
 app.onchange=e=>{
   const t=e.target;if(!t||!t.id)return;
   if(t.id==="akcat"){AKUI.cat=t.value;AKUI.val="";const b=document.getElementById("akb");if(b)b.innerHTML=akBuilder()}
@@ -1582,6 +1816,7 @@ app.onkeydown=e=>{
 };
 
 function route(){
+  if(QHIDE&&QHIDE_HASH.test(location.hash)){QZ=null;location.hash="";return}/* クイズ非表示中はクイズ画面へ入れない */
   /* クイズ中はブラウザの戻る・進むを無効化：#qp 以外へ移動したら #qp に戻す */
   if(QZ){
     if(location.hash!=="#qp"){location.hash="#qp";return}
@@ -1602,8 +1837,10 @@ function route(){
   else if(h==="#list")list();
   else if(m=h.match(/^#qa\/(\d+)$/))qaDetail(+m[1]);
   else if(h==="#qa")qaList();
+  else if(h==="#adm")adminView();
+  else if(h==="#exam")examView();
   else if(h==="#qm")qmSelect();
-  else if(m=h.match(/^#qo\/(chart|trig|slot|aki)$/))optScreen(m[1]);
+  else if(m=h.match(/^#qo\/(chart|trig|slot|where|aki)$/))optScreen(m[1]);
   else if(h==="#aki")akiView();
   else if(h==="#mp")mpMenu();
   else if(h==="#mpr")mpView();
@@ -1616,5 +1853,3 @@ route();
 </script>
 </body>
 </html>
-
-</body></html>
