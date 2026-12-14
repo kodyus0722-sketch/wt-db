@@ -1021,7 +1021,7 @@ function slotPlay(){
     app.innerHTML=`${bar}${ftHTML()}${head}${slotGrid(it,false,QZ.hide)}${ask}`;
   }else{
     const p=QZ.pts[QZ.i]||0,v=QZ.ans[QZ.i]||"";
-    const res=QZ.typed?`<div class="res"><div>あなたの回答：<b>${v.trim()?esc(v):"（未入力）"}</b></div><div class="pt">${p?"正解！ +"+fp(p)+"点":"不正解"}</div>${fastNote()}</div>`:selfBox();
+    const res=QZ.typed?`<div class="res"><div>あなたの回答：<b>${v.trim()?esc(v):"（未入力）"}</b></div><div class="pt">${p?"正解！ +"+fp(p)+"点":"不正解"}</div>${fastNote()}</div>`:"";
     app.innerHTML=`${bar}${head}${res}<div class="ans"><div class="sub">答え</div><h2 class="aname">${esc(it.t)}</h2></div>${slotGrid(it,true)}${QZ.typed?`<div class="qb"><button class="btn pri big" data-a="qnext">${last?"結果を見る":"次へ"}</button></div>`:selfNext(last)}`;
   }
   scrollTo(0,0);qTimer();
@@ -1095,7 +1095,7 @@ function submitAnswer(){
 }
 /* 自己採点（回答を見るモード）：○×を押してから次へ進む。結果で正誤数と「間違った問題をもう一度解く」を出す */
 const selfBox=()=>{QZ.self=QZ.self||[];const v=QZ.self[QZ.i];return `<div class="res"><div>正解していましたか？</div><div class="selfrow"><button class="btn big selfb${v===1?" on ok":""}" data-a="self" data-v="1" aria-label="正解">○</button><button class="btn big selfb${v===0?" on ng":""}" data-a="self" data-v="0" aria-label="不正解">×</button></div></div>`};
-const selfNext=last=>{const un=!QZ.typed&&(QZ.self||[])[QZ.i]==null;return `<div class="qb"><button class="btn pri big" data-a="qnext"${un?" disabled":""}>${last?"結果を見る":"次へ"}</button>${un?'<div class="sub" style="margin-top:6px">○か×を選ぶと進めます</div>':""}</div>`};
+const selfNext=last=>{const un=!QZ.typed&&(QZ.self||[])[QZ.i]==null;return selfBox()+`<div class="qb" style="margin-top:8px"><button class="btn pri big" data-a="qnext"${un?" disabled":""}>${last?"結果を見る":"次へ"}</button>${un?'<div class="sub" style="margin-top:6px">○か×を選ぶと進めます</div>':""}</div>`};
 function selfResult(){
   const s=QZ.self||[],okN=s.filter(x=>x===1).length,ngN=s.filter(x=>x===0).length;
   const mk=i=>s[i]===1?'<td class="mk ok">○</td>':'<td class="mk ng">×</td>';
@@ -1144,7 +1144,6 @@ function quizPlay(){
         res=`<div class="res"><div>あなたの回答：<b>${v.trim()?esc(v):"（未入力）"}</b></div><div class="pt">${fp(p)}点</div><div class="sub">${TIERS[QZ.level][QZ.fast?QZ.raw[QZ.i]:p]}</div>${fastNote()}</div>`;
       }
     }
-    if(!QZ.typed)res=selfBox();
     app.innerHTML=`${bar}${res}<div class="ans"><div class="sub">答え</div><h2 class="aname${same.length>1?" multi":""}">${(same.length>1?same:[c.name]).map(nl).join("、")}</h2><div class="same" style="margin-top:0">名前をタップすると詳細を見られます</div></div>${body}${QZ.typed?`<div class="qb"><button class="btn pri big" data-a="qnext">${last?"結果を見る":"次へ"}</button></div>`:selfNext(last)}${isC?SRC:""}`;
   }
   scrollTo(0,0);qTimer();
