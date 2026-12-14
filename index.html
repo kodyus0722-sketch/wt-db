@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ボーダー隊員データベース</title>
+<meta name="claude:search" content="漫画『ワールドトリガー』の隊員データベースとクイズのページ。隊員の一覧・能力チャート・トリガーセットを見たり、チャートやトリガーからキャラを当てるクイズ、キャラ当てクイズ、遠征選抜試験のまとめを遊べる。ファンが作った資料集です。">
 <style>
 :root{--bg:#eef2f5;--fg:#14202b;--sub:#5c6b78;--card:#fff;--line:#d3dce3;--ac:#0e7c86;--fill:rgba(14,124,134,.28);
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -58,6 +59,7 @@ ruby rt{font-size:.5em;font-weight:400;color:var(--sub);letter-spacing:.02em}.an
 .item .tm b{color:var(--fg)}
 .pnbox{border:1px solid var(--line);border-radius:12px;margin:12px 0 4px;overflow:hidden}.tgbtn{display:block;width:100%;margin:0;border:0;border-radius:0;background:var(--card);text-align:left;font-size:14px;padding:12px 14px}.pnbox #pn{padding:2px 14px 14px;border-top:1px solid var(--line)}.pnbox .sortbar{margin-top:10px}
 .ansl{display:block;font-size:12px;color:var(--sub);margin:6px 0 2px}.res .pt small{font-size:16px;color:var(--sub);font-weight:400}
+.selfrow{display:flex;gap:14px;justify-content:center;margin:8px 0 2px}.selfb{min-width:96px;font-size:26px!important;line-height:1}.selfb.on.ok{background:#2e9d5b;border-color:#2e9d5b;color:#fff}.selfb.on.ng{background:#d44a4a;border-color:#d44a4a;color:#fff}.btn[disabled]{opacity:.45;cursor:default}.rt td.mk{font-size:18px;font-weight:700;text-align:center}.rt td.mk.ok{color:#2e9d5b}.rt td.mk.ng{color:#d44a4a}
 .qb2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 18px}.qb2 .btn{flex:1;min-width:140px;max-width:220px}
 .aname.multi{line-height:1.8}.aname.multi .nlk{font-size:22px}
 .note{color:var(--sub);font-size:12px;margin-top:14px}
@@ -1005,6 +1007,7 @@ function slotGrid(it,show,hide){
   return `<div class="tg"><div class="th">サブトリガー</div><div class="th">メイントリガー</div>${g}</div>`;
 }
 function slotPlay(){
+  if(QZ.phase==="r"&&!QZ.typed){selfResult();return}
   if(QZ.phase==="r"){
     const total=QZ.pts.reduce((p,q)=>p+(q||0),0);
     const rows=QZ.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(baseNm(it.c.name))}<br><span class="sub">${slotPos(it)}</span></td><td>${esc(it.t)}</td><td>${(QZ.ans[i]||"").trim()?esc(QZ.ans[i]):"—"}</td><td>${fp(QZ.pts[i])}点</td></tr>`).join("");
@@ -1018,9 +1021,8 @@ function slotPlay(){
     app.innerHTML=`${bar}${ftHTML()}${head}${slotGrid(it,false,QZ.hide)}${ask}`;
   }else{
     const p=QZ.pts[QZ.i]||0,v=QZ.ans[QZ.i]||"";
-    const res=QZ.typed?`<div class="res"><div>あなたの回答：<b>${v.trim()?esc(v):"（未入力）"}</b></div><div class="pt">${p?"正解！ +"+fp(p)+"点":"不正解"}</div>${fastNote()}</div>`:"";
-    const nextLabel=last?(QZ.typed?"結果を見る":"ホームへ戻る"):"次へ";
-    app.innerHTML=`${bar}${head}${res}<div class="ans"><div class="sub">答え</div><h2 class="aname">${esc(it.t)}</h2></div>${slotGrid(it,true)}<div class="qb"><button class="btn pri big" data-a="qnext">${nextLabel}</button></div>${last&&!QZ.typed?'<div class="qb2"><button class="btn big" data-a="qchange">条件を変えて遊ぶ</button><button class="btn big" data-a="qagain">もう一度遊ぶ</button></div>':""}`;
+    const res=QZ.typed?`<div class="res"><div>あなたの回答：<b>${v.trim()?esc(v):"（未入力）"}</b></div><div class="pt">${p?"正解！ +"+fp(p)+"点":"不正解"}</div>${fastNote()}</div>`:selfBox();
+    app.innerHTML=`${bar}${head}${res}<div class="ans"><div class="sub">答え</div><h2 class="aname">${esc(it.t)}</h2></div>${slotGrid(it,true)}${QZ.typed?`<div class="qb"><button class="btn pri big" data-a="qnext">${last?"結果を見る":"次へ"}</button></div>`:selfNext(last)}`;
   }
   scrollTo(0,0);qTimer();
 }
@@ -1091,11 +1093,24 @@ function submitAnswer(){
   }
   QZ.phase="a";quizPlay();
 }
+/* 自己採点（回答を見るモード）：○×を押してから次へ進む。結果で正誤数と「間違った問題をもう一度解く」を出す */
+const selfBox=()=>{QZ.self=QZ.self||[];const v=QZ.self[QZ.i];return `<div class="res"><div>正解していましたか？</div><div class="selfrow"><button class="btn big selfb${v===1?" on ok":""}" data-a="self" data-v="1" aria-label="正解">○</button><button class="btn big selfb${v===0?" on ng":""}" data-a="self" data-v="0" aria-label="不正解">×</button></div></div>`};
+const selfNext=last=>{const un=!QZ.typed&&(QZ.self||[])[QZ.i]==null;return `<div class="qb"><button class="btn pri big" data-a="qnext"${un?" disabled":""}>${last?"結果を見る":"次へ"}</button>${un?'<div class="sub" style="margin-top:6px">○か×を選ぶと進めます</div>':""}</div>`};
+function selfResult(){
+  const s=QZ.self||[],okN=s.filter(x=>x===1).length,ngN=s.filter(x=>x===0).length;
+  const mk=i=>s[i]===1?'<td class="mk ok">○</td>':'<td class="mk ng">×</td>';
+  const rows=QZ.items.map((it,i)=>QZ.type==="slot"
+    ?`<tr><td>${i+1}</td><td>${esc(baseNm(it.c.name))}<br><span class="sub">${slotPos(it)}</span></td><td>${esc(it.t)}</td>${mk(i)}</tr>`
+    :`<tr><td>${i+1}</td><td>${answerNames(it).join("、")}</td>${mk(i)}</tr>`).join("");
+  app.innerHTML=`${qbar("結果")}<h2 class="qt">リザルト</h2><div class="score">${okN}<small> / ${QZ.items.length}問 正解</small></div><p class="sub" style="text-align:center">○ ${okN}問　× ${ngN}問</p><table class="rt">${rows}</table>${ngN?'<div class="qb"><button class="btn pri big" data-a="qretry">間違った問題をもう一度解く</button></div>':""}<div class="qb"><button class="btn ${ngN?"":"pri "}big" data-a="qhome">ホームへ戻る</button></div><div class="qb2"><button class="btn big" data-a="qchange">条件を変えて遊ぶ</button><button class="btn big" data-a="qagain">もう一度遊ぶ</button></div>`;
+  scrollTo(0,0);
+}
 const fastNote=()=>QZ.fast&&QZ.mss&&QZ.mss[QZ.i]!=null?`<div class="sub">回答時間 ${(Math.min(QZ.mss[QZ.i],QZ.win)/1000).toFixed(1)}秒（最大2倍・速いほど高得点）</div>`:"";
 function quizPlay(){
   if(!QZ){location.hash="";return}
   if(QZ.type==="slot"){slotPlay();return}
   if(QZ.type==="where"){wherePlay();return}
+  if(QZ.phase==="r"&&!QZ.typed){selfResult();return}
   if(QZ.phase==="r"){
     const total=QZ.pts.reduce((p,q)=>p+(q||0),0);
     const rows=QZ.items.map((c,i)=>{
@@ -1129,8 +1144,8 @@ function quizPlay(){
         res=`<div class="res"><div>あなたの回答：<b>${v.trim()?esc(v):"（未入力）"}</b></div><div class="pt">${fp(p)}点</div><div class="sub">${TIERS[QZ.level][QZ.fast?QZ.raw[QZ.i]:p]}</div>${fastNote()}</div>`;
       }
     }
-    const nextLabel=last?(QZ.typed?"結果を見る":"ホームへ戻る"):"次へ";
-    app.innerHTML=`${bar}${res}<div class="ans"><div class="sub">答え</div><h2 class="aname${same.length>1?" multi":""}">${(same.length>1?same:[c.name]).map(nl).join("、")}</h2><div class="same" style="margin-top:0">名前をタップすると詳細を見られます</div></div>${body}<div class="qb"><button class="btn pri big" data-a="qnext">${nextLabel}</button></div>${last&&!QZ.typed?'<div class="qb2"><button class="btn big" data-a="qchange">条件を変えて遊ぶ</button><button class="btn big" data-a="qagain">もう一度遊ぶ</button></div>':""}${isC?SRC:""}`;
+    if(!QZ.typed)res=selfBox();
+    app.innerHTML=`${bar}${res}<div class="ans"><div class="sub">答え</div><h2 class="aname${same.length>1?" multi":""}">${(same.length>1?same:[c.name]).map(nl).join("、")}</h2><div class="same" style="margin-top:0">名前をタップすると詳細を見られます</div></div>${body}${QZ.typed?`<div class="qb"><button class="btn pri big" data-a="qnext">${last?"結果を見る":"次へ"}</button></div>`:selfNext(last)}${isC?SRC:""}`;
   }
   scrollTo(0,0);qTimer();
 }
@@ -1775,7 +1790,9 @@ app.onclick=e=>{
   if(a==="qhome"){QZ=null;location.hash="";return}
   if(a==="qagain"&&QZ){startQuiz(QZ.type);return}
   if(a==="qchange"&&QZ){QZ=null;location.hash="#quiz";return}
-  if(a==="qnext"&&QZ){if(QZ.i<QZ.items.length-1){QZ.i++;QZ.phase="q";quizPlay()}else if(QZ.typed){QZ.phase="r";quizPlay()}else{QZ=null;location.hash=""}return}
+  if(a==="self"&&QZ&&!QZ.typed&&QZ.phase==="a"){QZ.self=QZ.self||[];QZ.self[QZ.i]=+el.dataset.v;const y=window.scrollY||0;quizPlay();scrollTo(0,y);return}
+  if(a==="qretry"&&QZ&&!QZ.typed){const w=QZ.items.filter((_,i)=>(QZ.self||[])[i]===0);if(!w.length)return;QZ={...QZ,items:w,i:0,phase:"q",raw:[],ans:[],pts:[],det:[],self:[],mss:[]};if(QZ.type==="trig")QZ.need=w.map(c=>QZ.groups[setKey(c)].length);quizPlay();return}
+  if(a==="qnext"&&QZ){if(!QZ.typed&&(QZ.self||[])[QZ.i]==null)return;if(QZ.i<QZ.items.length-1){QZ.i++;QZ.phase="q";quizPlay()}else{QZ.phase="r";quizPlay()}return}
   const c=DATA[HS.id],st=HS[s];
   if(!c||!st)return;
   if(a==="start"){st.m="select";st.sel=new Set()}
