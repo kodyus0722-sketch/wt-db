@@ -419,7 +419,7 @@ function sidx(c){
 }
 let SORT={key:"",dir:"desc"};
 let PANEL=false;
-let FILT={aff:new Set(),pos:new Set(),noBlack:false};
+let FILT={aff:new Set(),pos:new Set(),noBlack:false,tv:""};
 const isBlack=c=>/黒トリガー装備|角トリガー装備|風刃装備/.test(c.name)||c.name==="天羽月彦";
 const isNei=c=>c.team==="アフトクラトル"||c.team==="ガロプラ";
 const TAMA=["玉狛第一","玉狛第二","玉狛支部"];
@@ -452,6 +452,7 @@ function list(){
   <div class="fl">所属で絞り込み（複数選択可）</div><div class="chips" id="fa"><button class="chip" data-v="">すべて</button>${AFFS.map(([k,l])=>`<button class="chip" data-v="${k}">${l}</button>`).join("")}</div>
   <div class="fl">ポジションで絞り込み（複数選択可）</div><div class="chips" id="fp"><button class="chip" data-v="">すべて</button>${POSL.map(p=>`<button class="chip" data-v="${p}">${p}</button>`).join("")}</div>
   <div class="fl">その他の条件</div><div class="chips" id="fo"><button class="chip" data-v="nobt">ブラックトリガー・角トリガー使いを除く</button></div>
+  <div class="fl">トリガーセットの変更（ファンの考察）</div><div class="chips" id="fv"><button class="chip" data-v="">すべて</button><button class="chip" data-v="yes">考察あり</button><button class="chip" data-v="no">考察なし</button></div>
   </div></div>
   <div class="cnt" id="cnt"></div><div id="ls"></div>`;
   const inp=document.getElementById("q"),sk=document.getElementById("sk"),sd=document.getElementById("sd");
@@ -461,6 +462,8 @@ function list(){
   Array.from(sd.querySelectorAll("button")).forEach(b=>{b.onclick=()=>{SORT.dir=b.dataset.v;render()}});
   const fa=document.getElementById("fa"),fp=document.getElementById("fp"),fo=document.getElementById("fo");
   Array.from(fo.querySelectorAll("button")).forEach(b=>{b.onclick=()=>{FILT.noBlack=!FILT.noBlack;render()}});
+  const fv=document.getElementById("fv");
+  Array.from(fv.querySelectorAll("button")).forEach(b=>{b.onclick=()=>{FILT.tv=b.dataset.v;render()}});
   Array.from(fa.querySelectorAll("button")).forEach(b=>{b.onclick=()=>{togSet(FILT.aff,b.dataset.v);render()}});
   Array.from(fp.querySelectorAll("button")).forEach(b=>{b.onclick=()=>{togSet(FILT.pos,b.dataset.v);render()}});
   const tg=document.getElementById("tg"),pn=document.getElementById("pn");
@@ -468,11 +471,12 @@ function list(){
   render();
   function render(){
     const k=norm(q);
-    const nAct=(SORT.key!==""?1:0)+FILT.aff.size+FILT.pos.size+(FILT.noBlack?1:0);
+    const nAct=(SORT.key!==""?1:0)+FILT.aff.size+FILT.pos.size+(FILT.noBlack?1:0)+(FILT.tv?1:0);
     pn.hidden=!PANEL;
     tg.textContent=`並び替え・絞り込み ${PANEL?"▲":"▼"}${nAct?`（${nAct}件適用中）`:""}`;
     tg.setAttribute&&tg.setAttribute("aria-expanded",String(PANEL));
-    let r=DATA.filter(c=>(!k||sidx(c).includes(k))&&affOK(c,FILT.aff)&&(FILT.pos.size===0||FILT.pos.has(c.pos))&&!(FILT.noBlack&&isBlack(c)));
+    let r=DATA.filter(c=>(!k||sidx(c).includes(k))&&affOK(c,FILT.aff)&&(FILT.pos.size===0||FILT.pos.has(c.pos))&&!(FILT.noBlack&&isBlack(c))&&(!FILT.tv||hasVar(c)===(FILT.tv==="yes")));
+    Array.from(fv.querySelectorAll("button")).forEach(b=>b.classList.toggle("on",b.dataset.v===FILT.tv));
     Array.from(fo.querySelectorAll("button")).forEach(b=>b.classList.toggle("on",FILT.noBlack));
     Array.from(fa.querySelectorAll("button")).forEach(b=>b.classList.toggle("on",b.dataset.v===""?FILT.aff.size===0:FILT.aff.has(b.dataset.v)));
     Array.from(fp.querySelectorAll("button")).forEach(b=>b.classList.toggle("on",b.dataset.v===""?FILT.pos.size===0:FILT.pos.has(b.dataset.v)));
@@ -491,9 +495,9 @@ function list(){
     Array.from(sd.querySelectorAll("button")).forEach(b=>b.classList.toggle("on",key!==""&&b.dataset.v===SORT.dir));
     document.getElementById("cnt").textContent=r.length+"人";
     document.getElementById("ls").innerHTML=r.length?r.map(c=>{
-      if(key==="")return rowHTML(c);
+      if(key==="")return rowHTML(c,vtag(c));
       const v=sval(c,key);
-      return rowHTML(c,`${c.team}　<b>${label} ${v==null?"不明":v}</b>`);
+      return rowHTML(c,`${c.team}　<b>${label} ${v==null?"不明":v}</b>${hasVar(c)?"　⇄セット変更の考察あり":""}`);
     }).join(""):'<p class="sub">該当する隊員がいません。別のキーワードで試してください。</p>';
   }
 }
@@ -549,6 +553,65 @@ function cell(k,n,v,fr,key,hid,sel){
   return `<div class="${cls}"${sel?` data-a="tog" data-s="t" data-i="${key}"`:""}><span class="sn">${mark}${k}${n+1}</span><span class="sv">${body}</span></div>`;
 }
 
+/* ===== トリガーセットの変更（参考・考察）=====
+   ネット上のファンの考察（ファンWiki・ブログ・まとめサイト）で、「ある試合だけセットを変えていたのでは」と言われているもの。
+   公式の確定情報ではなく、クイズの出題には使いません（クイズはVER・TRGの通常セットのみを使います）。 */
+const EXS_SRC={
+  atMiku:["三雲修（ワールドトリガー@wiki）","https://w.atwiki.jp/worldtrigger2ch/pages/37.html"],
+  pxMiku:["三雲修（ピクシブ百科事典）","https://dic.pixiv.net/a/%E4%B8%89%E9%9B%B2%E4%BF%AE"],
+  atKatori:["香取葉子（ワールドトリガー@wiki）","https://w.atwiki.jp/worldtrigger2ch/pages/172.html"],
+  blogChika:["R8における千佳ちゃんのトリガー構成（stoicさんのブログ）","https://stoic4486.hatenablog.com/entry/2024/01/26/194742"],
+  matomeChika:["ラウンド8の今んとこトリガー構成分からんから（ワールドトリガーまとめ）","https://worldtriggermatome.ldblog.jp/archives/81037665.html"],
+  atChika:["雨取千佳（ワールドトリガー@wiki）","https://w.atwiki.jp/worldtrigger2ch/pages/45.html"],
+  atOki:["隠岐孝二（ワールドトリガー@wiki）","https://w.atwiki.jp/worldtrigger2ch/pages/302.html"],
+  namuOki:["ワールドトリガー/トリガー（ナムウィキ）","https://ja.namu.wiki/w/%EC%9B%94%EB%93%9C%20%ED%8A%B8%EB%A6%AC%EA%B1%B0/%ED%8A%B8%EB%A6%AC%EA%B1%B0"],
+  atHyuse:["ヒュース（ワールドトリガー@wiki）","https://w.atwiki.jp/worldtrigger2ch/pages/58.html"]
+};
+const EXSETS={
+  "三雲修":[{when:"B級ランク戦 ROUND8",conf:"複数のサイトで同じ内容が書かれています。枠の並びはファンの推定です。",
+    change:"アステロイドをハウンドに入れ替え、スパイダーとバッグワームの位置も入れ替えていた、という考察。",
+    main:["レイガスト","スラスター",null,"バッグワーム"],sub:["ハウンド",null,"シールド","スパイダー"],src:["atMiku","pxMiku"]}],
+  "香取葉子":[{when:"B級ランク戦 ROUND8",conf:"1つのサイトだけの記載です。記載自体に「?」が付いていて、確実ではありません。",
+    change:"ハウンド（拳銃型）の代わりにスパイダーを使っていた、という考察。",
+    main:["スコーピオン","アステロイド：拳銃","シールド","グラスホッパー"],sub:["スコーピオン","スパイダー","シールド","バッグワーム"],src:["atKatori"]}],
+  "雨取千佳":[
+    {when:"B級ランク戦 ROUND8（案1）",conf:"ブログ1つの推測です。使われていない鉛弾も含めた推測で、決め手はありません。",
+     change:"ROUND8では、バッグワームと一緒に使う場面があったトリガーが5種類（ハウンド・メテオラ・ライトニング・アイビス・シールド）あります。通常は反対側の4種としか併用できないため、バッグワームを両側に入れていたのでは、という説です。",
+     main:["バッグワーム","アイビス","ハウンド","ライトニング"],sub:["バッグワーム","メテオラ","鉛弾","シールド"],src:["blogChika","atChika"]},
+    {when:"B級ランク戦 ROUND8（案2）",conf:"まとめサイトのコメント欄での案です。",
+     change:"同じ疑問に対する別の案です。",
+     main:["アイビス","ライトニング","ハウンド","メテオラ"],sub:["バッグワーム","鉛弾","シールド","ハウンド"],src:["matomeChika"]},
+    {when:"B級ランク戦 ROUND8（案3）",conf:"まとめサイトのコメント欄での案です。",
+     change:"同じ疑問に対する別の案です。シールドを2枚持つ形です。",
+     main:["シールド","ライトニング","ハウンド","メテオラ"],sub:["バッグワーム","シールド","鉛弾","アイビス"],src:["matomeChika"]}],
+  "隠岐孝二":[
+    {when:"B級ランク戦 ROUND8",conf:"1つのサイトの記載です。",
+     change:"ふだんは枠の都合で入れていないアイビスを装備していた、という記載。どの枠に入れたかは分かりません。",src:["atOki"]},
+    {when:"B級ランク戦 ROUND8（別説）",conf:"別のサイトは「ライトニングの代わりに入れた」と説明しています。",
+     change:"ライトニングをアイビスに入れ替えていた、という説明。",
+     main:["イーグレット","アイビス","シールド","グラスホッパー"],sub:["バッグワーム",null,"シールド",null],src:["namuOki"]}],
+  "ヒュース":[{when:"B級ランク戦 ROUND7",conf:"1つのサイトの記載です。「装備していたようだ」と、はっきりしない書き方です。",
+    change:"メテオラを装備していたようだ、という記載。どの枠かは分かりません。（同じサイトのふだんのセットは、メイン：弧月・旋空・シールド・空き／サブ：バイパー・エスクード・シールド・バッグワームです。）",src:["atHyuse"]}]
+};
+const hasVar=c=>!!EXSETS[baseNm(c.name)];
+const vtag=c=>hasVar(c)?`${c.team}　⇄セット変更の考察あり`:undefined;
+function exGrid(c,it){
+  const v=VER[c.name];
+  const cell=(k,i,side)=>{
+    const t=it[side][i]||null,h=pc(k,i,t);
+    return v&&(v[side][i]||null)!==t?h.replace('class="slot','class="slot hit'):h;
+  };
+  let g="";
+  for(let i=0;i<4;i++)g+=cell("サブ",i,"sub")+cell("メイン",i,"main");
+  return `<div class="tg"><div class="th">サブトリガー</div><div class="th">メイントリガー</div>${g}</div>${v?'<div class="sub" style="font-size:12px;margin-top:4px">枠線は、ふだんのセットと違う枠です。</div>':""}`;
+}
+function exTrig(c){
+  const list=EXSETS[baseNm(c.name)];
+  if(!list)return "";
+  return `<div class="hdr"><h3>トリガーセットの変更（参考）</h3></div>
+  <p class="sub">ネット上で「この試合だけセットを変えていたのでは」と言われている内容です。<b>公式に確定した情報ではなく、ファンの考察</b>です。クイズには使っていません。</p>
+  ${list.map(it=>`<div class="card" style="padding:10px;margin:8px 0"><b>${esc(it.when)}</b><div style="margin:4px 0">${esc(it.change)}</div>${it.main&&it.sub?exGrid(c,it):""}<div class="sub" style="font-size:12px;margin-top:6px">確かさ：${esc(it.conf)}</div><div class="sub" style="font-size:12px">出典：${it.src.map(k=>`<a href="${EXS_SRC[k][1]}" target="_blank" rel="noopener noreferrer">${esc(EXS_SRC[k][0])}</a>`).join("、")}</div></div>`).join("")}`;
+}
 function trig(c){
   const T=HS.t;
   const head=`<div class="hdr"><h3>トリガーセット</h3><div class="ctl">${c.pos==="OP"||!tsets(c)?"":ctlBar("t",T)}</div></div>`;
@@ -583,6 +646,7 @@ function detail(id,keep){
   <div class="hdr"><h3>パラメータ</h3><div class="ctl">${ctlBar("p",P)}</div></div>
   <div class="chart">${radar(c.st,keys,c.total,isOp,hidP)}</div>
   ${trig(c)}
+  ${exTrig(c)}
   <p class="note">※ 数値は公式ファンブック(BBF)14巻時点のパラメーター（出典：ワールドトリガー@wiki）。「—」は未公開の項目です。合計値も同ページ記載の値です（オペレーターはトリオンを含みません）。所属隊は一部本アプリ独自の記載です。ポジション・所属隊・トリガー名をタップすると、同じ隊員の一覧を見られます。</p>${SRC}`;
   if(!keep)scrollTo(0,0);
 }
