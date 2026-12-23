@@ -624,7 +624,7 @@ const bcat=t=>{const b=trigBase(t),f=BCAT.find(([,a])=>a.includes(b));return f?f
 const BALL=(()=>{const m=new Map();Object.values(VER).forEach(v=>v.main.concat(v.sub).forEach(t=>{if(t&&t!=="■")m.set(t,(m.get(t)||0)+1)}));return [...m.keys()]})();
 const BCATS=BCAT.map(x=>x[0]).concat(["その他"]);
 let BLD=(()=>{
-  const blank=()=>({main:[null,null,null,null],sub:[null,null,null,null],cur:{side:"main",idx:0},q:"",cat:"all",copied:false});
+  const blank=()=>({main:[null,null,null,null],sub:[null,null,null,null],cur:{side:"main",idx:0},q:"",cat:"all",copied:false,from:"",cq:""});
   try{
     const j=JSON.parse(localStorage.getItem("wtbuild")||"null");
     if(j&&Array.isArray(j.main)&&Array.isArray(j.sub)){
@@ -646,6 +646,16 @@ function bGrid(){
   for(let i=0;i<n;i++)g+=cell("sub",i)+cell("main",i);
   return `<div class="tg bg"><div class="th">サブトリガー</div><div class="th">メイントリガー</div>${g}</div>`;
 }
+/* 既存キャラのセットを読み込む */
+function bChars(){const seen=new Set(),out=[];DATA.forEach(c=>{if(!VER[c.name])return;const b=baseNm(c.name);if(seen.has(b))return;seen.add(b);out.push({c,b})});return out}
+function bCharHTML(){
+  const q=norm((BLD.cq||"").trim());
+  if(!q)return '<p class="sub" style="margin:4px 0">名前（ひらがなも可）を入れると、キャラクターが出ます。</p>';
+  const hit=bChars().filter(({c,b})=>{const rd=READ[b];return norm(b+(rd?rd.rs.join("")+rd.rg.join(""):"")).includes(q)}).slice(0,12);
+  if(!hit.length)return '<p class="sub" style="margin:4px 0">該当するキャラクターがいません。</p>';
+  return hit.map(({c,b})=>`<button class="bchip" data-a="bload" data-i="${c.id}">${esc(b)}</button>`).join("");
+}
+function bCharDraw(){const el=document.getElementById("bchl");if(el)el.innerHTML=bCharHTML()}
 function bResHTML(){
   const q=norm(BLD.q||"");
   const list=BALL.filter(t=>(BLD.cat==="all"||bcat(t)===BLD.cat)&&(!q||norm(t).includes(q)));
@@ -689,6 +699,11 @@ function buildView(){
   const cnt=(side)=>`<span class="sub">${BLD[side].length}枠</span>`;
   app.innerHTML=`${topbar("","トリガーセット編成")}
   <p class="sub">枠をタップして、入れたいトリガーを選びます。好きな組み合わせを作ると、同じ・近いセットのキャラクターが分かります。</p>
+  <h3 style="margin-top:6px">既存キャラのセットから始める</h3>
+  <input id="bchq" type="search" value="${esc(BLD.cq||"")}" placeholder="キャラクター名で探す（例：太刀川、みくも）" autocomplete="off" style="width:100%;padding:9px 10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);margin:2px 0 4px">
+  <div id="bchl" class="bres"></div>
+  ${BLD.from?`<p class="sub" style="margin:8px 0 2px"><b>${esc(BLD.from)}</b> のセットをもとに編集中です。好きな枠を変えられます。</p>`:""}
+  <div style="height:6px"></div>
   ${bGrid()}
   <div class="qb2" style="margin:10px 0 4px"><button class="btn" data-a="badd" data-s="main">メイン枠を増やす</button><button class="btn" data-a="bdel" data-s="main">メイン枠を減らす</button></div>
   <div class="qb2" style="margin:0 0 8px"><button class="btn" data-a="badd" data-s="sub">サブ枠を増やす</button><button class="btn" data-a="bdel" data-s="sub">サブ枠を減らす</button></div>
@@ -700,7 +715,7 @@ function buildView(){
   <h3>このセットに近いキャラクター</h3>
   <div id="bmatch">${bMatchHTML()}</div>
   <p class="sub" style="font-size:12px;margin-top:14px">※ トリガーの一覧は、アプリに入っているキャラクターのトリガーセットに登場するものです。編成した内容は、このブラウザに保存されます。</p>`;
-  bResDraw();
+  bResDraw();bCharDraw();
 }
 const bRedraw=()=>{const y=window.scrollY||0;BLD.copied=false;buildView();scrollTo(0,y)};
 function bNextEmpty(){
@@ -1867,10 +1882,11 @@ app.onclick=e=>{
   if(a==="mpans"){mpSubmit();return}
   if(a==="mpexit"){location.hash="#qm";return}
   if(a==="admtap"){admTap();return}
+  if(a==="bload"){const c=DATA.find(x=>x.id===+el.dataset.i);const v=c&&VER[c.name];if(v){const f=a=>{const r=a.slice(0,8).map(x=>x&&BALL.includes(x)?x:null);while(r.length<4)r.push(null);return r};BLD.main=f(v.main);BLD.sub=f(v.sub);BLD.from=baseNm(c.name);BLD.cur={side:"main",idx:0};bSave();bRedraw()}return}
   if(a==="bslot"){BLD.cur={side:el.dataset.s,idx:+el.dataset.i};bRedraw();return}
   if(a==="bset"){const t=el.dataset.t;if(BALL.includes(t)){BLD[BLD.cur.side][BLD.cur.idx]=t;bSave();BLD.cur=bNextEmpty();bRedraw()}return}
   if(a==="bclear"){BLD[BLD.cur.side][BLD.cur.idx]=null;bSave();bRedraw();return}
-  if(a==="breset"){BLD.main=[null,null,null,null];BLD.sub=[null,null,null,null];BLD.cur={side:"main",idx:0};bSave();bRedraw();return}
+  if(a==="breset"){BLD.main=[null,null,null,null];BLD.sub=[null,null,null,null];BLD.cur={side:"main",idx:0};BLD.from="";bSave();bRedraw();return}
   if(a==="bcat"){BLD.cat=el.dataset.v;bRedraw();return}
   if(a==="badd"){const sd=el.dataset.s;if(BLD[sd]&&BLD[sd].length<8){BLD[sd].push(null);bSave();bRedraw()}return}
   if(a==="bdel"){const sd=el.dataset.s;if(BLD[sd]&&BLD[sd].length>1){BLD[sd].pop();if(BLD.cur.side===sd&&BLD.cur.idx>=BLD[sd].length)BLD.cur.idx=BLD[sd].length-1;bSave();bRedraw()}return}
@@ -1909,7 +1925,7 @@ app.onclick=e=>{
   detail(HS.id,true);
 };
 
-app.oninput=e=>{if(e.target&&e.target.id==="bq"){BLD.q=e.target.value;bResDraw();return}if(e.target&&e.target.id==="exq"){EXQ=e.target.value;examIndivDraw()}};
+app.oninput=e=>{if(e.target&&e.target.id==="bchq"){BLD.cq=e.target.value;bCharDraw();return}if(e.target&&e.target.id==="bq"){BLD.q=e.target.value;bResDraw();return}if(e.target&&e.target.id==="exq"){EXQ=e.target.value;examIndivDraw()}};
 app.onchange=e=>{
   const t=e.target;if(!t||!t.id)return;
   if(t.id==="akcat"){AKUI.cat=t.value;AKUI.val="";const b=document.getElementById("akb");if(b)b.innerHTML=akBuilder()}
