@@ -59,6 +59,7 @@ ruby rt{font-size:.5em;font-weight:400;color:var(--sub);letter-spacing:.02em}.an
 .item .tm b{color:var(--fg)}
 .pnbox{border:1px solid var(--line);border-radius:12px;margin:12px 0 4px;overflow:hidden}.tgbtn{display:block;width:100%;margin:0;border:0;border-radius:0;background:var(--card);text-align:left;font-size:14px;padding:12px 14px}.pnbox #pn{padding:2px 14px 14px;border-top:1px solid var(--line)}.pnbox .sortbar{margin-top:10px}
 .ansl{display:block;font-size:12px;color:var(--sub);margin:6px 0 2px}.res .pt small{font-size:16px;color:var(--sub);font-weight:400}
+.bchip{padding:6px 10px;margin:3px 4px 3px 0;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;font-size:13px;cursor:pointer}.bchip.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}.bres{display:flex;flex-wrap:wrap;margin-top:6px}.bg .slot.free .sv{font-size:12px;color:var(--sub)}.bg .slot{cursor:pointer}
 .selfrow{display:flex;gap:14px;justify-content:center;margin:8px 0 2px}.selfb{min-width:96px;font-size:26px!important;line-height:1}.selfb.on.ok{background:#2e9d5b;border-color:#2e9d5b;color:#fff}.selfb.on.ng{background:#d44a4a;border-color:#d44a4a;color:#fff}.btn[disabled]{opacity:.45;cursor:default}.rt td.mk{font-size:18px;font-weight:700;text-align:center}.rt td.mk.ok{color:#2e9d5b}.rt td.mk.ng{color:#d44a4a}
 .qb2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 18px}.qb2 .btn{flex:1;min-width:140px;max-width:220px}
 .aname.multi{line-height:1.8}.aname.multi .nlk{font-size:22px}
@@ -612,9 +613,103 @@ function home(){
   app.innerHTML=`<button class="admtap" data-a="admtap" aria-hidden="true" tabindex="-1"></button><h1>ボーダー隊員データベース</h1><p class="sub">ワールドトリガーの隊員データを見る${QHIDE?"":"・クイズで遊ぶ"}・公式Q&Aを読む</p>
   ${QHIDE?"":`<button class="bigbtn" data-h="#qm">クイズ<small>ソロ（ひとりで）／マルチプレイ（みんなで同じ問題）</small></button>`}
   <button class="bigbtn" data-h="#list">キャラクター一覧<small>名前・所属隊・ポジションで検索できます</small></button>
+  <button class="bigbtn" data-h="#build">トリガーセット編成<small>好きなトリガーを自由に組んで、同じ・近いセットのキャラを探せます</small></button>
   <button class="bigbtn" data-h="#qa">公式Q&Aまとめ<small>公式Xの質問コーナーを、日付・言葉・ジャンルで探せます</small></button>
   <button class="bigbtn" data-h="#exam">遠征選抜試験まとめ<small>閉鎖環境試験：行きたい／行きたくない人のアンケート・チーム順位</small></button>`;
   scrollTo(0,0);
+}
+/* ===== トリガーセット編成：好きなトリガーを自由に組んで、近いキャラを探す ===== */
+const BCAT=[["近接",["弧月","旋空","スコーピオン","レイガスト","幻踊","双月","韋駄天"]],["射撃",["アステロイド","メテオラ","バイパー","ハウンド","鉛弾","スタアメーカー","魔光","フルアームズ"]],["狙撃",["イーグレット","ライトニング","アイビス"]],["防御・補助",["シールド","エスクード","グラスホッパー","テレポーター","スラスター","スパイダー","スイッチボックス","タイマー","コネクター","ダミービーコン","サイレンサー","強化レーダー","ガイスト"]],["隠密",["バッグワーム","バッグワームタグ","カメレオン"]]];
+const bcat=t=>{const b=trigBase(t),f=BCAT.find(([,a])=>a.includes(b));return f?f[0]:"その他"};
+const BALL=(()=>{const m=new Map();Object.values(VER).forEach(v=>v.main.concat(v.sub).forEach(t=>{if(t&&t!=="■")m.set(t,(m.get(t)||0)+1)}));return [...m.keys()]})();
+const BCATS=BCAT.map(x=>x[0]).concat(["その他"]);
+let BLD=(()=>{
+  const blank=()=>({main:[null,null,null,null],sub:[null,null,null,null],cur:{side:"main",idx:0},q:"",cat:"all",copied:false});
+  try{
+    const j=JSON.parse(localStorage.getItem("wtbuild")||"null");
+    if(j&&Array.isArray(j.main)&&Array.isArray(j.sub)){
+      const f=a=>{const r=a.slice(0,8).map(x=>BALL.includes(x)?x:null);while(r.length<1)r.push(null);return r};
+      const b=blank();b.main=f(j.main);b.sub=f(j.sub);return b;
+    }
+  }catch(e){}
+  return blank();
+})();
+const bSave=()=>{try{localStorage.setItem("wtbuild",JSON.stringify({main:BLD.main,sub:BLD.sub}))}catch(e){}};
+const bSide=s=>s==="main"?"メイン":"サブ";
+function bGrid(){
+  const n=Math.max(BLD.main.length,BLD.sub.length);let g="";
+  const cell=(side,i)=>{
+    if(i>=BLD[side].length)return `<div class="slot hid" style="opacity:.3"><span class="sn"></span><span class="sv"></span></div>`;
+    const v=BLD[side][i],on=BLD.cur.side===side&&BLD.cur.idx===i;
+    return `<div class="slot${v?"":" free"}${on?" sel":""}" data-a="bslot" data-s="${side}" data-i="${i}"><span class="sn">${bSide(side)}${i+1}</span><span class="sv">${v?esc(v):"タップして選ぶ"}</span></div>`;
+  };
+  for(let i=0;i<n;i++)g+=cell("sub",i)+cell("main",i);
+  return `<div class="tg bg"><div class="th">サブトリガー</div><div class="th">メイントリガー</div>${g}</div>`;
+}
+function bResHTML(){
+  const q=norm(BLD.q||"");
+  const list=BALL.filter(t=>(BLD.cat==="all"||bcat(t)===BLD.cat)&&(!q||norm(t).includes(q)));
+  const order=t=>BCATS.indexOf(bcat(t));
+  list.sort((a,b)=>order(a)-order(b));
+  if(!list.length)return '<p class="sub">該当するトリガーがありません</p>';
+  let h="",last="";
+  list.forEach(t=>{const c=bcat(t);if(BLD.cat==="all"&&c!==last){h+=`<div class="sub" style="width:100%;margin:6px 0 2px">${c}</div>`;last=c}h+=`<button class="bchip" data-a="bset" data-t="${esc(t)}">${esc(t)}</button>`});
+  return h;
+}
+function bResDraw(){const el=document.getElementById("bres");if(el)el.innerHTML=bResHTML()}
+const bms=a=>{const m={};a.forEach(x=>{if(x&&x!=="■")m[x]=(m[x]||0)+1});return m};
+const bsum=m=>Object.values(m).reduce((p,q)=>p+q,0);
+const bov=(a,b)=>{let n=0;for(const k in a)if(b[k])n+=Math.min(a[k],b[k]);return n};
+function bMatches(){
+  const um=bms(BLD.main),us=bms(BLD.sub),ut=bsum(um)+bsum(us);if(!ut)return null;
+  const seen=new Set(),out=[];
+  DATA.forEach(c=>{const v=VER[c.name];if(!v)return;const b=baseNm(c.name);if(seen.has(b))return;seen.add(b);
+    const cm=bms(v.main),cs=bms(v.sub),ct=bsum(cm)+bsum(cs),o=bov(um,cm)+bov(us,cs);
+    out.push({c,b,o,ct,exact:o===ut&&o===ct})});
+  out.sort((a,b)=>(b.exact-a.exact)||(b.o/Math.max(ut,b.ct)-a.o/Math.max(ut,a.ct))||(b.o-a.o));
+  return{ut,list:out};
+}
+function bMatchHTML(){
+  const r=bMatches();
+  if(!r)return '<p class="sub">トリガーを選ぶと、同じ・近いトリガーセットのキャラクターを表示します。</p>';
+  const ex=r.list.filter(x=>x.exact),near=r.list.filter(x=>!x.exact&&x.o>0).slice(0,8);
+  const nm=x=>`<button class="nlk" data-h="#c${x.c.id}">${esc(x.b)}</button>`;
+  let h="";
+  h+=ex.length?`<div class="card" style="padding:10px;margin:6px 0"><b>同じセットのキャラクター</b><div style="margin-top:4px">${ex.map(nm).join("、")}</div></div>`:`<p class="sub">まったく同じセットのキャラクターはいません。</p>`;
+  if(near.length)h+=`<div class="sub" style="margin:8px 0 4px">近いセット（メイン・サブ別に、同じトリガーの数で比較）</div>${near.map(x=>`<div class="card" style="padding:8px 10px;margin:4px 0;display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="white-space:nowrap">${nm(x)}</span><span style="text-align:right">共通 <b>${x.o} / ${r.ut}</b>個<span class="sub" style="display:block;font-size:12px">相手の合計 ${x.ct}個</span></span></div>`).join("")}`;
+  return h;
+}
+function bText(){
+  const f=a=>a.map(x=>x||"（空き）").join("／");
+  return `メイン：${f(BLD.main)}\nサブ：${f(BLD.sub)}`;
+}
+function buildView(){
+  const cur=BLD.cur,cv=BLD[cur.side][cur.idx];
+  const cats=[["all","すべて"]].concat(BCATS.map(x=>[x,x]));
+  const cnt=(side)=>`<span class="sub">${BLD[side].length}枠</span>`;
+  app.innerHTML=`${topbar("","トリガーセット編成")}
+  <p class="sub">枠をタップして、入れたいトリガーを選びます。好きな組み合わせを作ると、同じ・近いセットのキャラクターが分かります。</p>
+  ${bGrid()}
+  <div class="qb2" style="margin:10px 0 4px"><button class="btn" data-a="badd" data-s="main">メイン枠を増やす</button><button class="btn" data-a="bdel" data-s="main">メイン枠を減らす</button></div>
+  <div class="qb2" style="margin:0 0 8px"><button class="btn" data-a="badd" data-s="sub">サブ枠を増やす</button><button class="btn" data-a="bdel" data-s="sub">サブ枠を減らす</button></div>
+  <h3>${bSide(cur.side)}${cur.idx+1} に入れるトリガー${cv?`<span class="sub">（今：${esc(cv)}）</span>`:""}</h3>
+  <input id="bq" type="search" value="${esc(BLD.q||"")}" placeholder="トリガー名で絞り込み" autocomplete="off" style="width:100%;padding:9px 10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);margin:2px 0 6px">
+  <div class="bcats">${cats.map(([v,l])=>`<button class="bchip${BLD.cat===v?" on":""}" data-a="bcat" data-v="${v}">${l}</button>`).join("")}</div>
+  <div id="bres" class="bres"></div>
+  <div class="qb2" style="margin-top:10px"><button class="btn" data-a="bclear">この枠を空にする</button><button class="btn" data-a="breset">全部リセット</button><button class="btn" data-a="bcopy">${BLD.copied?"コピーしました":"セットをコピー"}</button></div>
+  <h3>このセットに近いキャラクター</h3>
+  <div id="bmatch">${bMatchHTML()}</div>
+  <p class="sub" style="font-size:12px;margin-top:14px">※ トリガーの一覧は、アプリに入っているキャラクターのトリガーセットに登場するものです。編成した内容は、このブラウザに保存されます。</p>`;
+  bResDraw();
+}
+const bRedraw=()=>{const y=window.scrollY||0;BLD.copied=false;buildView();scrollTo(0,y)};
+function bNextEmpty(){
+  /* 同じ側の次の空き枠 → もう一方の側の最初の空き枠 の順に進む */
+  const sd=BLD.cur.side,ot=sd==="main"?"sub":"main";
+  for(let i=BLD.cur.idx+1;i<BLD[sd].length;i++)if(!BLD[sd][i])return{side:sd,idx:i};
+  for(let i=0;i<BLD[ot].length;i++)if(!BLD[ot][i])return{side:ot,idx:i};
+  for(let i=0;i<BLD[sd].length;i++)if(!BLD[sd][i])return{side:sd,idx:i};
+  return BLD.cur;
 }
 /* ===== 遠征選抜試験：閉鎖環境試験（第1試験）まとめ =====
    出典：アンケートは単行本23巻の巻末おまけ（臨時隊長11人分）、結果は遠征選抜試験（ジャンプSQ連載）の掲載内容を、
@@ -1772,6 +1867,14 @@ app.onclick=e=>{
   if(a==="mpans"){mpSubmit();return}
   if(a==="mpexit"){location.hash="#qm";return}
   if(a==="admtap"){admTap();return}
+  if(a==="bslot"){BLD.cur={side:el.dataset.s,idx:+el.dataset.i};bRedraw();return}
+  if(a==="bset"){const t=el.dataset.t;if(BALL.includes(t)){BLD[BLD.cur.side][BLD.cur.idx]=t;bSave();BLD.cur=bNextEmpty();bRedraw()}return}
+  if(a==="bclear"){BLD[BLD.cur.side][BLD.cur.idx]=null;bSave();bRedraw();return}
+  if(a==="breset"){BLD.main=[null,null,null,null];BLD.sub=[null,null,null,null];BLD.cur={side:"main",idx:0};bSave();bRedraw();return}
+  if(a==="bcat"){BLD.cat=el.dataset.v;bRedraw();return}
+  if(a==="badd"){const sd=el.dataset.s;if(BLD[sd]&&BLD[sd].length<8){BLD[sd].push(null);bSave();bRedraw()}return}
+  if(a==="bdel"){const sd=el.dataset.s;if(BLD[sd]&&BLD[sd].length>1){BLD[sd].pop();if(BLD.cur.side===sd&&BLD.cur.idx>=BLD[sd].length)BLD.cur.idx=BLD[sd].length-1;bSave();bRedraw()}return}
+  if(a==="bcopy"){try{if(navigator.clipboard)navigator.clipboard.writeText(bText()).catch(()=>{})}catch(e){}const y=window.scrollY||0;BLD.copied=true;buildView();scrollTo(0,y);return}
   if(a==="examtab"){EXTAB=el.dataset.v;examView();return}
   if(a==="examv"){EXV=el.dataset.v;examView();return}
   if(a==="endq"){openModal("本当に終了しますか？");return}
@@ -1806,7 +1909,7 @@ app.onclick=e=>{
   detail(HS.id,true);
 };
 
-app.oninput=e=>{if(e.target&&e.target.id==="exq"){EXQ=e.target.value;examIndivDraw()}};
+app.oninput=e=>{if(e.target&&e.target.id==="bq"){BLD.q=e.target.value;bResDraw();return}if(e.target&&e.target.id==="exq"){EXQ=e.target.value;examIndivDraw()}};
 app.onchange=e=>{
   const t=e.target;if(!t||!t.id)return;
   if(t.id==="akcat"){AKUI.cat=t.value;AKUI.val="";const b=document.getElementById("akb");if(b)b.innerHTML=akBuilder()}
@@ -1855,6 +1958,7 @@ function route(){
   else if(h==="#qa")qaList();
   else if(h==="#adm")adminView();
   else if(h==="#exam")examView();
+  else if(h==="#build"){buildView();scrollTo(0,0)}
   else if(h==="#qm")qmSelect();
   else if(m=h.match(/^#qo\/(chart|trig|slot|where|aki)$/))optScreen(m[1]);
   else if(h==="#aki")akiView();
